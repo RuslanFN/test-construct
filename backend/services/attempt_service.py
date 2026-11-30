@@ -25,6 +25,7 @@ from schemas.attempt import (
     TestAttemptsOut,
 )
 from services.question_rules import is_data_field, question_points
+from services.certificate_service import render_for_submit
 
 _EMAIL_RE = re.compile(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
 # Ограничения свободного ввода: не даём записать в попытку мегабайты текста.
@@ -473,6 +474,10 @@ async def submit_attempt(
     doc['_id'] = doc.pop('id')
     await get_db()['attempts'].insert_one(doc)
 
+    # Сертификат рендерится один раз здесь и отдаётся в ответе. На сервере файл
+    # не сохраняется, публичной ссылки на него нет.
+    certificate = await render_for_submit(test_doc, doc)
+
     return AttemptResult(
         id=str(attempt.id),
         test_id=str(attempt.test_id),
@@ -491,6 +496,7 @@ async def submit_attempt(
             for r in attempt.results
         ],
         created_at=attempt.created_at,
+        certificate=certificate,
     )
 
 
@@ -526,6 +532,7 @@ async def list_test_attempts(test_doc: dict) -> TestAttemptsOut:
         attempts=attempts,
         attempts_count=count,
         average_percent=average,
+        certificate_enabled=bool(test_doc.get('certificate_template_id')),
     )
 
 

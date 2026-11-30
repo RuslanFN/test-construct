@@ -1,7 +1,7 @@
 import uuid
 
 from fastapi import APIRouter, Depends
-from fastapi.responses import StreamingResponse
+from fastapi.responses import Response, StreamingResponse
 
 from models.test import TestStatus
 from schemas.attempt import AttemptDetail, TestAttemptsOut
@@ -12,6 +12,7 @@ from services.attempt_service import (
     get_attempt_detail,
     list_test_attempts,
 )
+from services.certificate_service import render_attempt_certificate
 from services.deps import get_current_user
 from services.test_service import (
     create_test,
@@ -88,3 +89,29 @@ async def export_attempts(test_id: uuid.UUID, current=Depends(get_current_user))
 async def attempt_detail(test_id: uuid.UUID, attempt_id: uuid.UUID, current=Depends(get_current_user)):
     doc = await get_owned_test(test_id, current)
     return await get_attempt_detail(doc, attempt_id)
+
+
+@router.get('/{test_id}/attempts/{attempt_id}/certificate')
+async def attempt_certificate(
+    test_id: uuid.UUID,
+    attempt_id: uuid.UUID,
+    current=Depends(get_current_user),
+):
+    """Перевыпуск сертификата методистом (владелец теста или админ).
+
+    Публичного аналога нет: участник получает PNG один раз в ответе submit.
+    `render_attempt_certificate` проверяет, что попытка принадлежит тесту
+    (защита от IDOR по чужому attempt_id).
+    """
+    doc = await get_owned_test(test_id, current)
+    png = await render_attempt_certificate(doc, attempt_id)
+    return Response(
+        content=png,
+        media_type='image/png',
+        headers={
+            'Content-Disposition': f'attachment; filename="certificate-{attempt_id}.png"',
+            # Сертификат не кэшируем: он собирается из ПДн участника.
+            'Cache-Control': 'private, no-store',
+            'X-Content-Type-Options': 'nosniff',
+        },
+    )

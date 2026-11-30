@@ -653,6 +653,63 @@
         }
       }
     },
+    "/api/tests/{test_id}/attempts/{attempt_id}/certificate": {
+      "get": {
+        "tags": [
+          "tests"
+        ],
+        "summary": "Attempt Certificate",
+        "description": "Перевыпуск сертификата методистом (владелец теста или админ).\n\nПубличного аналога нет: участник получает PNG один раз в ответе submit.\n`render_attempt_certificate` проверяет, что попытка принадлежит тесту\n(защита от IDOR по чужому attempt_id).",
+        "operationId": "attempt_certificate_api_tests__test_id__attempts__attempt_id__certificate_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "test_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Test Id"
+            }
+          },
+          {
+            "name": "attempt_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Attempt Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/public/tests/{token}": {
       "get": {
         "tags": [
@@ -1066,6 +1123,223 @@
               "type": "string",
               "format": "uuid",
               "title": "Media Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/certificates": {
+      "get": {
+        "tags": [
+          "certificates"
+        ],
+        "summary": "My Certificates",
+        "operationId": "my_certificates_api_certificates_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CertificateTemplateSummary"
+                  },
+                  "type": "array",
+                  "title": "Response My Certificates Api Certificates Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "certificates"
+        ],
+        "summary": "Create",
+        "operationId": "create_api_certificates_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CertificateTemplateCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CertificateTemplateDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/certificates/{template_id}": {
+      "get": {
+        "tags": [
+          "certificates"
+        ],
+        "summary": "Get Certificate",
+        "operationId": "get_certificate_api_certificates__template_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "template_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Template Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CertificateTemplateDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "certificates"
+        ],
+        "summary": "Edit Certificate",
+        "operationId": "edit_certificate_api_certificates__template_id__put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "template_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Template Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CertificateTemplateCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CertificateTemplateDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "certificates"
+        ],
+        "summary": "Remove Certificate",
+        "operationId": "remove_certificate_api_certificates__template_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "template_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Template Id"
             }
           }
         ],
@@ -1505,6 +1779,17 @@
             "type": "string",
             "format": "date-time",
             "title": "Created At"
+          },
+          "certificate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Certificate"
           }
         },
         "type": "object",
@@ -1701,6 +1986,245 @@
         ],
         "title": "CaptchaOut",
         "description": "Задача «я не робот»: пример и подписанный токен."
+      },
+      "CertificateFieldIn": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text",
+            "default": ""
+          },
+          "x": {
+            "type": "integer",
+            "title": "X"
+          },
+          "y": {
+            "type": "integer",
+            "title": "Y"
+          },
+          "font_size": {
+            "type": "integer",
+            "title": "Font Size",
+            "default": 48
+          },
+          "color": {
+            "type": "string",
+            "title": "Color",
+            "default": "#1f2937"
+          },
+          "align": {
+            "type": "string",
+            "title": "Align",
+            "default": "left"
+          },
+          "max_width": {
+            "type": "integer",
+            "title": "Max Width",
+            "default": 600
+          },
+          "max_lines": {
+            "type": "integer",
+            "title": "Max Lines",
+            "default": 1
+          },
+          "wrap": {
+            "type": "boolean",
+            "title": "Wrap",
+            "default": false
+          },
+          "bold": {
+            "type": "boolean",
+            "title": "Bold",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "x",
+          "y"
+        ],
+        "title": "CertificateFieldIn",
+        "description": "Поле макета, как его присылает и получает редактор."
+      },
+      "CertificateTemplateCreate": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "background_media_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Background Media Id"
+          },
+          "width": {
+            "type": "integer",
+            "title": "Width",
+            "default": 1600
+          },
+          "height": {
+            "type": "integer",
+            "title": "Height",
+            "default": 1131
+          },
+          "fields": {
+            "items": {
+              "$ref": "#/components/schemas/CertificateFieldIn"
+            },
+            "type": "array",
+            "title": "Fields"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "CertificateTemplateCreate",
+        "description": "Создание/изменение шаблона."
+      },
+      "CertificateTemplateDetail": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "background_media_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Background Media Id"
+          },
+          "background_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Background Url"
+          },
+          "width": {
+            "type": "integer",
+            "title": "Width"
+          },
+          "height": {
+            "type": "integer",
+            "title": "Height"
+          },
+          "fields": {
+            "items": {
+              "$ref": "#/components/schemas/CertificateFieldIn"
+            },
+            "type": "array",
+            "title": "Fields"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "width",
+          "height",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "CertificateTemplateDetail",
+        "description": "Шаблон для редактора."
+      },
+      "CertificateTemplateSummary": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "background_media_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Background Media Id"
+          },
+          "background_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Background Url"
+          },
+          "width": {
+            "type": "integer",
+            "title": "Width"
+          },
+          "height": {
+            "type": "integer",
+            "title": "Height"
+          },
+          "fields_count": {
+            "type": "integer",
+            "title": "Fields Count"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "width",
+          "height",
+          "fields_count",
+          "updated_at"
+        ],
+        "title": "CertificateTemplateSummary",
+        "description": "Краткая карточка для списка шаблонов."
       },
       "GivenAnswer": {
         "properties": {
@@ -2189,6 +2713,11 @@
           "average_percent": {
             "type": "number",
             "title": "Average Percent"
+          },
+          "certificate_enabled": {
+            "type": "boolean",
+            "title": "Certificate Enabled",
+            "default": false
           }
         },
         "type": "object",
@@ -2229,6 +2758,18 @@
             },
             "type": "array",
             "title": "Questions"
+          },
+          "certificate_template_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Certificate Template Id"
           },
           "expected_updated_at": {
             "anyOf": [
@@ -2284,6 +2825,17 @@
             },
             "type": "array",
             "title": "Questions"
+          },
+          "certificate_template_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Certificate Template Id"
           },
           "updated_at": {
             "type": "string",

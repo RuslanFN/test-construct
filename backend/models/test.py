@@ -47,6 +47,9 @@ class Test(BaseModel):
     author: Author
     status: TestStatus = TestStatus.DRAFT
     public_token: str = Field(default_factory=gen_public_token)
+    # Шаблон сертификата, который показывается участнику после прохождения.
+    # None — сертификат не выдаётся. Удаление шаблона обнуляет это поле.
+    certificate_template_id: uuid.UUID | None = None
 
     questions: list[Question] = Field(default_factory=list)
 

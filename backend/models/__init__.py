@@ -3,6 +3,7 @@ from .question import Question, Answer, MatchPair
 from .user import User, Role
 from .test import Test, Author, TestStatus
 from .attempt import Attempt, QuestionResult
+from .certificate import CertificateTemplate, CertificateField, CertificateFieldKey
 
 __all__ = [
     'QuestionType',
@@ -16,5 +17,8 @@ __all__ = [
     'TestStatus',
     'Attempt',
     'QuestionResult',
+    'CertificateTemplate',
+    'CertificateField',
+    'CertificateFieldKey',
 ]
 

@@ -36,6 +36,9 @@ async function doLogout() {
         >
           + Новый тест
         </RouterLink>
+        <RouterLink :to="{ name: 'certificates' }" class="certificates-link">
+          Сертификаты
+        </RouterLink>
         <RouterLink v-if="isAdmin" :to="{ name: 'admin' }" class="admin-link">Админ-панель</RouterLink>
         <span class="header-user" v-if="userLabel">{{ userLabel }}</span>
         <button class="logout-btn" @click="doLogout">Выйти</button>
@@ -139,4 +142,16 @@ async function doLogout() {
   transition: background-color 0.15s ease;
 }
 .admin-link:hover { background: rgba(31, 111, 235, 0.15); }
+.certificates-link {
+  padding: 8px 14px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #c2570a;
+  background: rgba(254, 124, 43, 0.08);
+  border: 1px solid rgba(254, 124, 43, 0.3);
+  border-radius: 8px;
+  text-decoration: none;
+  transition: background-color 0.15s ease;
+}
+.certificates-link:hover { background: rgba(254, 124, 43, 0.16); }
 </style>

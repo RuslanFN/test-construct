@@ -100,6 +100,10 @@ class AttemptResult(BaseModel):
     percent: float
     results: list[QuestionResultOut]
     created_at: datetime
+    # PNG сертификата в виде data URL. Отдаётся ровно один раз — в ответе на
+    # submit; на сервере файл не сохраняется. None — сертификат не настроен
+    # или рендер не удался (попытка при этом сохранена).
+    certificate: str | None = None
 
 
 class AttemptSummary(BaseModel):
@@ -125,6 +129,8 @@ class TestAttemptsOut(BaseModel):
     attempts: list[AttemptSummary]
     attempts_count: int
     average_percent: float
+    # У теста настроен сертификат: методист может перевыпустить PNG по попытке.
+    certificate_enabled: bool = False
 
 
 class QuestionDetail(BaseModel):

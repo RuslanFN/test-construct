@@ -29,6 +29,23 @@ def _ownership_filter(user: dict) -> dict:
     return {'author.user_id': user['_id']}
 
 
+async def _resolve_certificate_template_id(
+    value: uuid.UUID | None,
+    user: dict,
+) -> uuid.UUID | None:
+    """Проверяет, что шаблон сертификата существует и доступен автору теста.
+
+    Для методиста чужой шаблон выглядит как несуществующий (404), как и чужой
+    тест — так мы не раскрываем наличие чужих шаблонов.
+    """
+    if value is None:
+        return None
+    from services.certificate_service import get_owned_template
+
+    doc = await get_owned_template(value, user)
+    return doc['_id']
+
+
 def _normalize_questions(questions: list[Question]) -> list[Question]:
     """Нормализует вопросы перед сохранением.
 
@@ -78,12 +95,16 @@ def _normalize_questions(questions: list[Question]) -> list[Question]:
 
 
 async def create_test(payload: TestCreate, author_doc: dict) -> dict:
+    template_id = await _resolve_certificate_template_id(
+        payload.certificate_template_id, author_doc
+    )
     test = Test(
         title=payload.title,
         description=payload.description,
         author=Author(user_id=author_doc['_id'], username=author_doc['username']),
         status=payload.status,
         questions=_normalize_questions(payload.questions),
+        certificate_template_id=template_id,
     )
     doc: dict[str, Any] = test.model_dump()
     doc['_id'] = doc.pop('id')
@@ -132,6 +153,9 @@ async def update_test(test_id: uuid.UUID, payload: TestCreate, user: dict) -> di
         status=payload.status,
         public_token=existing['public_token'],
         questions=_normalize_questions(payload.questions),
+        certificate_template_id=await _resolve_certificate_template_id(
+            payload.certificate_template_id, user
+        ),
         created_at=existing['created_at'],
     ).model_dump()
     doc['_id'] = doc.pop('id')
@@ -189,6 +213,7 @@ async def get_owned_test(test_id: uuid.UUID, user: dict) -> dict:
 
 
 def test_to_detail(doc: dict) -> TestDetail:
+    template_id = doc.get('certificate_template_id')
     return TestDetail(
         id=str(doc['_id']),
         title=doc['title'],
@@ -196,6 +221,7 @@ def test_to_detail(doc: dict) -> TestDetail:
         status=doc['status'],
         public_token=doc['public_token'],
         questions=doc.get('questions', []),
+        certificate_template_id=str(template_id) if template_id else None,
         updated_at=doc.get('updated_at') or doc.get('created_at'),
     )
 

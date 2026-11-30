@@ -13,6 +13,9 @@ class TestCreate(BaseModel):
     description: str | None = None
     status: TestStatus = TestStatus.DRAFT
     questions: list[Question] = Field(default_factory=list)
+    # Шаблон сертификата (None — без сертификата). Сервер проверит, что шаблон
+    # существует и доступен автору теста.
+    certificate_template_id: uuid.UUID | None = None
     # для защиты от затирания: версия, которую видел клиент при загрузке
     expected_updated_at: datetime | None = None
 
@@ -34,6 +37,8 @@ class TestDetail(BaseModel):
     status: TestStatus
     public_token: str
     questions: list[Question]
+    # id шаблона сертификата (None — сертификат не выдается)
+    certificate_template_id: str | None = None
     updated_at: datetime
 
 

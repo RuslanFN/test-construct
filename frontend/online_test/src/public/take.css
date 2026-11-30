@@ -207,6 +207,42 @@ select.take-text-input { cursor: pointer; }
 .result-list li.bad { background: #fef2f2; color: #991b1b; }
 .result-list li.unscored { background: #f1f5f9; color: #475569; }
 
+/* Сертификат: показывается один раз в ответе submit, файл на сервере не хранится. */
+.take-certificate {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px dashed #e2e8f0;
+}
+.take-certificate-img {
+  width: 100%;
+  max-width: 640px;
+  height: auto;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
+}
+.take-certificate-download {
+  padding: 12px 24px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #ffffff;
+  background: #fe7c2b;
+  border-radius: 8px;
+  text-decoration: none;
+}
+.take-certificate-download:hover { background: #e86a1c; }
+.take-certificate-note {
+  margin: 0;
+  max-width: 560px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #64748b;
+}
+
 
 /* Сопоставление в стиле перестановки (стрелки ▲ ▼) */
 .take-match-hint {

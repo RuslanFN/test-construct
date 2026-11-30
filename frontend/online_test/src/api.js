@@ -101,7 +101,7 @@ function _extractErrorMessage(data, status) {
   return `Ошибка ${status}`;
 }
 
-async function downloadFile(path) {
+async function downloadFile(path, fallbackName = 'export.xlsx') {
   let res = await fetch(`${BASE_URL}${path}`, { credentials: 'include' });
   // Истёк access-токен — обновляем сессию и повторяем выгрузку.
   if (res.status === 401) {
@@ -119,7 +119,7 @@ async function downloadFile(path) {
     throw new Error(message);
   }
   const blob = await res.blob();
-  let filename = 'export.xlsx';
+  let filename = fallbackName;
   const cd = res.headers.get('Content-Disposition') || '';
   const m = cd.match(/filename="?([^"]+)"?/);
   if (m) filename = m[1];
@@ -156,6 +156,25 @@ export const api = {
   testAttempts: (id) => request(`/api/tests/${id}/attempts`),
   attemptDetail: (id, attemptId) => request(`/api/tests/${id}/attempts/${attemptId}`),
   exportAttempts: (id) => downloadFile(`/api/tests/${id}/attempts/export`),
+  // Перевыпуск сертификата методистом (под авторизацией). У участника
+  // сертификат приходит один раз в ответе submit — публичного URL нет.
+  downloadAttemptCertificate: (testId, attemptId) => downloadFile(
+    `/api/tests/${testId}/attempts/${attemptId}/certificate`,
+    'certificate.png',
+  ),
+
+  // certificates (шаблоны сертификатов)
+  certificates: () => request('/api/certificates'),
+  getCertificate: (id) => request(`/api/certificates/${id}`),
+  saveCertificate: (payload) => request('/api/certificates', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  }),
+  updateCertificate: (id, payload) => request(`/api/certificates/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  }),
+  deleteCertificate: (id) => request(`/api/certificates/${id}`, { method: 'DELETE' }),
 
   // public (прохождение по ссылке)
   getPublicTest: (token) => request(`/api/public/tests/${token}`),

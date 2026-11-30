@@ -8,6 +8,8 @@ import Results from './user/Results.vue';
 import Constructor from './constructor/Constructor.vue';
 import TakeTest from './public/TakeTest.vue';
 import Admin from './admin/Admin.vue';
+import CertificateList from './certificates/CertificateList.vue';
+import CertificateEditor from './certificates/CertificateEditor.vue';
 
 const routes = [
   { path: '/', redirect: { name: 'profile' } },
@@ -15,6 +17,9 @@ const routes = [
   { path: '/profile', name: 'profile', component: UserProfile, meta: { requiresAuth: true } },
   { path: '/editor/:id', name: 'editor', component: Constructor, meta: { requiresAuth: true } },
   { path: '/results/:id', name: 'results', component: Results, meta: { requiresAuth: true } },
+  { path: '/certificates', name: 'certificates', component: CertificateList, meta: { requiresAuth: true } },
+  { path: '/certificates/new', name: 'certificate-new', component: CertificateEditor, meta: { requiresAuth: true } },
+  { path: '/certificates/:id/edit', name: 'certificate-editor', component: CertificateEditor, meta: { requiresAuth: true } },
   { path: '/admin', name: 'admin', component: Admin, meta: { requiresAuth: true, requiresAdmin: true } },
   { path: '/take/:token', name: 'take', component: TakeTest, props: true, meta: { public: true } },
   { path: '/:pathMatch(.*)*', redirect: { name: 'profile' } },

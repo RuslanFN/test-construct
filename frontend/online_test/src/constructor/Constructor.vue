@@ -35,6 +35,10 @@ const saving = ref(false);
 const error = ref('');
 const message = ref('');
 
+// Шаблон сертификата, привязанный к тесту (None — без сертификата).
+const certificateTemplateId = ref<string | null>(null);
+const certificateTemplates = ref<any[]>([]);
+
 // Опубликованный тест редактировать нельзя. Статус берём с сервера (loadTest),
 // поэтому открытая «просроченная» страница тоже не даст сохранить правки.
 const isPublished = computed(() => status.value === 'published');
@@ -52,6 +56,7 @@ function initFromRoute() {
     title.value = '';
     description.value = '';
     status.value = 'draft';
+    certificateTemplateId.value = null;
     error.value = '';
     message.value = '';
     localSeq = 1;
@@ -288,9 +293,20 @@ async function loadTest() {
         description.value = t.description ?? '';
         status.value = t.status;
         updatedAt.value = t.updated_at ?? null;
+        certificateTemplateId.value = t.certificate_template_id ?? null;
         questions.value = (t.questions || []).map(fromBackendQuestion);
     } catch (e: any) {
         error.value = e.message;
+    }
+}
+
+// Список личных шаблонов для выбора. Ошибку не показываем: без сертификата
+// тест сохранить всё равно можно.
+async function loadCertificateTemplates() {
+    try {
+        certificateTemplates.value = await api.certificates();
+    } catch {
+        certificateTemplates.value = [];
     }
 }
 
@@ -310,6 +326,7 @@ async function save(publish = false) {
             description: description.value || null,
             status: publish ? 'published' : status.value,
             questions: questions.value.map(toBackendQuestion),
+            certificate_template_id: certificateTemplateId.value || null,
         };
         if (editingId.value && updatedAt.value) {
             payload.expected_updated_at = updatedAt.value;
@@ -349,7 +366,10 @@ function goProfile() {
     router.push({ name: 'profile' });
 }
 
-onMounted(initFromRoute);
+onMounted(() => {
+    loadCertificateTemplates();
+    initFromRoute();
+});
 
 // Переход /editor/A -> /editor/B в той же вкладке переиспользует компонент.
 watch(
@@ -371,6 +391,25 @@ watch(
             <div class="constructor-header">
                 <input class="test-title" type="text" v-model="title" placeholder="Название теста" />
                 <input class="test-desc" type="text" v-model="description" placeholder="Описание (необязательно)" />
+                <label class="certificate-picker">
+                    <span>Сертификат</span>
+                    <select v-model="certificateTemplateId">
+                        <option :value="null">Без сертификата</option>
+                        <option
+                            v-for="template in certificateTemplates"
+                            :key="template.id"
+                            :value="template.id"
+                        >{{ template.name }}</option>
+                    </select>
+                    <RouterLink :to="{ name: 'certificates' }" class="certificate-manage-link">
+                        Настроить шаблоны
+                    </RouterLink>
+                </label>
+                <p v-if="certificateTemplateId" class="certificate-hint">
+                    После прохождения участник один раз увидит сертификат с ФИО и
+                    результатом и сможет его скачать. Публичной ссылки на сертификат нет;
+                    методист может перевыпустить его в «Результатах».
+                </p>
             </div>
 
             <p v-if="hasDataFields" class="data-consent-hint">

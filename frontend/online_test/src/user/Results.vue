@@ -16,6 +16,8 @@ const error = ref('');
 const details = ref({});
 const expanded = ref(null); // какой attemptId раскрыт
 const exporting = ref(false);
+// Какую попытку сейчас перевыпускаем (id) — блокируем кнопку на время запроса.
+const certBusy = ref(null);
 
 // Пагинация таблицы попыток
 const page = ref(1);
@@ -37,6 +39,19 @@ async function exportCsv() {
     error.value = e.message;
   } finally {
     exporting.value = false;
+  }
+}
+
+// Перевыпуск сертификата по попытке: PNG рендерит сервер под авторизацией.
+async function downloadCertificate(attemptId) {
+  certBusy.value = attemptId;
+  error.value = '';
+  try {
+    await api.downloadAttemptCertificate(route.params.id, attemptId);
+  } catch (e) {
+    error.value = e.message;
+  } finally {
+    certBusy.value = null;
   }
 }
 
@@ -184,6 +199,15 @@ watch(
               <tr v-if="expanded === a.id" class="detail-row">
                 <td colspan="5">
                   <div class="detail-box">
+                    <div v-if="data.certificate_enabled" class="detail-cert">
+                      <button
+                        class="cert-btn"
+                        :disabled="certBusy === a.id"
+                        @click.stop="downloadCertificate(a.id)"
+                      >
+                        {{ certBusy === a.id ? 'Формирование…' : '⭳ Скачать сертификат' }}
+                      </button>
+                    </div>
                     <p v-if="details[a.id]?.loading">Загрузка ответов…</p>
                     <p v-else-if="details[a.id]?.error" class="results-error">{{ details[a.id].error }}</p>
                     <div v-else-if="details[a.id]?.data" class="detail-list">

@@ -191,3 +191,19 @@
 .detail-given { color: #1e293b; }
 .detail-correct { color: #047857; font-weight: 600; }
 
+/* Перевыпуск сертификата методистом (серверный PNG под авторизацией). */
+.detail-cert { margin-bottom: 12px; }
+.cert-btn {
+  padding: 8px 14px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: #ffffff;
+  background: #fe7c2b;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.cert-btn:hover { background: #e86a1c; }
+.cert-btn:disabled { background: #fcd0b3; cursor: not-allowed; }
+

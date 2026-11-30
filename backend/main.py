@@ -11,7 +11,15 @@ from uvicorn import run
 import config  # noqa: F401  (настраивает логирование)
 import db
 import seed
-from routers import auth_router, public_router, tests_router, admin_router, media_router, debug_router
+from routers import (
+    auth_router,
+    public_router,
+    tests_router,
+    admin_router,
+    media_router,
+    certificates_router,
+    debug_router,
+)
 from services import retention
 
 log = logging.getLogger(__name__)
@@ -91,6 +99,7 @@ app.include_router(tests_router)
 app.include_router(public_router)
 app.include_router(admin_router)
 app.include_router(media_router)
+app.include_router(certificates_router)
 app.include_router(debug_router)
 
 

@@ -429,6 +429,55 @@ input[type="checkbox"]:checked::before {
   box-shadow: 0 0 0 3px rgba(31, 111, 235, 0.12);
 }
 
+/* Выбор шаблона сертификата: личный список методиста. */
+.certificate-picker {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 12px 14px;
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+}
+.certificate-picker > span {
+  font-size: 13px;
+  font-weight: 600;
+  color: #475569;
+}
+.certificate-picker select {
+  flex: 1 1 220px;
+  min-width: 0;
+  padding: 8px 10px;
+  font-family: inherit;
+  font-size: 13px;
+  color: #1e293b;
+  background-color: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  outline: none;
+  cursor: pointer;
+}
+.certificate-picker select:focus {
+  border-color: #1f6feb;
+  box-shadow: 0 0 0 3px rgba(31, 111, 235, 0.15);
+}
+.certificate-manage-link {
+  margin-left: auto;
+  font-size: 13px;
+  font-weight: 600;
+  color: #1f6feb;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.certificate-manage-link:hover { text-decoration: underline; }
+.certificate-hint {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #64748b;
+}
+
 .question-required-row {
   display: flex;
   align-items: center;

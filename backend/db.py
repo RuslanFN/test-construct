@@ -89,6 +89,7 @@ async def ensure_indexes() -> None:
     # по created_at работает фоновая очистка по политике хранения (retention)
     await get_db()['attempts'].create_index('created_at')
     await get_db()['media'].create_index('uploaded_by')
+    await get_db()['certificates'].create_index('owner_id')
 
 
 async def test_db() -> None:

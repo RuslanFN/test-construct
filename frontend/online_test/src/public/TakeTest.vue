@@ -545,6 +545,24 @@ watch(
         <h1 class="thanks-title">Спасибо!</h1>
         <p class="score-text">Ответы отправлены.</p>
       </template>
+
+      <!-- Сертификат приходит только в этом ответе: публичной ссылки нет. -->
+      <div v-if="result.certificate" class="take-certificate">
+        <img
+          class="take-certificate-img"
+          :src="result.certificate"
+          alt="Сертификат участника"
+        />
+        <a
+          class="take-certificate-download"
+          :href="result.certificate"
+          download="sertifikat.png"
+        >Скачать сертификат</a>
+        <p class="take-certificate-note">
+          Сертификат показывается один раз — сохраните его сейчас. После закрытия
+          страницы получить его снова по ссылке нельзя.
+        </p>
+      </div>
     </div>
 
     <template v-else-if="test">
