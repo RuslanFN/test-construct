@@ -1,10 +1,18 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue';
+import { ref, watch, computed } from 'vue';
 import { Question, SomeCorrect } from './schemas';
 const props = defineProps<{
     question: Question;
     answers: SomeCorrect[];
 }>();
+
+// Вопрос с 0 баллов не оценивается: правильного ответа у него нет.
+const unscored = computed(() => (props.question.points ?? 1) === 0);
+watch(() => props.question.points, (p) => {
+    if ((p ?? 1) === 0) {
+        props.answers.forEach(ans => { ans.isCorrect = false; });
+    }
+});
 
 
 function addAnswer() {
@@ -31,7 +39,7 @@ function removeAnswer(id: number) {
         <div class="one-correct-ans-container" v-for="answer in answers" :key="answer.id">
             <label for="answer"> Ответ</label>
             <input type="text" name="answer" v-model="answer.text" />
-            <input type="checkbox" :name="`answer-to-question-${answer.questionId}`" v-model="answer.isCorrect" />
+            <input v-if="!unscored" type="checkbox" :name="`answer-to-question-${answer.questionId}`" v-model="answer.isCorrect" />
             <button class="remove-ans" type="button" title="Удалить вариант" @click="removeAnswer(answer.id)">×</button>
         </div>
         <button id="add-ans" @click="addAnswer()">добавить вариант ответа</button>

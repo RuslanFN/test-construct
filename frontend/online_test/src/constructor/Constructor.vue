@@ -8,11 +8,15 @@ import {
     type MatchAnswers,
     type TextAnswers,
     QuestionType,
+    isFieldType,
+    isDataFieldType,
 } from './schemas.ts';
 import OneCorrectComponent from './OneCorrect.vue';
 import SomeCorrectComponent from './SomeCorrect.vue';
 import MatchAnswersComponent from './MatchAnswers.vue';
 import TextAnswerComponent from './TextAnswer.vue';
+import SelectOptionsComponent from './SelectOptions.vue';
+import FieldQuestionComponent from './FieldQuestion.vue';
 import ImageUploadComponent from './ImageUpload.vue';
 import { api } from '../api';
 
@@ -54,14 +58,106 @@ function initFromRoute() {
     loadTest();
 }
 
+// Названия полей из группы «Данные участника»: подставляем при добавлении,
+// чтобы методисту не вводить их вручную. Текст остаётся редактируемым.
+const DEFAULT_FIELD_TITLES: Partial<Record<QuestionType, string>> = {
+    [QuestionType.Fio]: 'ФИО',
+    [QuestionType.Certificate]: 'Номер сертификата ПФДО',
+    [QuestionType.Date]: 'Дата рождения',
+    [QuestionType.Email]: 'Электронная почта',
+    [QuestionType.Phone]: 'Телефон',
+    [QuestionType.Municipality]: 'Муниципалитет',
+};
+
+function defaultFieldTitle(type: QuestionType): string {
+    return isDataFieldType(type) ? DEFAULT_FIELD_TITLES[type] ?? '' : '';
+}
+
 function addQuestionItem() {
     const id = nextLocalId();
+    const type = currentSelected.value;
     questions.value.push({
         id,
-        question: { questionId: id, type: currentSelected.value, text: '', required: false, imageIds: [] },
-        answers: [],
+        question: {
+            questionId: id,
+            type,
+            text: defaultFieldTitle(type),
+            // Поля анкеты всегда без оценки, зачётные вопросы начинаются с 1 балла.
+            points: isFieldType(type) ? 0 : 1,
+            isPersonalData: isDataFieldType(type),
+            imageIds: [],
+        },
+        // Для select сразу даём одну строку варианта, чтобы список не был пустым.
+        answers: type === QuestionType.Select
+            ? [{ id: 1, questionId: id, text: '' }]
+            : [],
     });
 }
+
+// Поля без собственного редактора: показываем только текст вопроса и подсказку.
+const PLAIN_FIELD_TYPES = new Set<QuestionType>([
+    QuestionType.Fio,
+    QuestionType.Certificate,
+    QuestionType.Date,
+    QuestionType.Email,
+    QuestionType.Municipality,
+    QuestionType.Checkbox,
+    QuestionType.Phone,
+    QuestionType.Textarea,
+    QuestionType.Consent,
+]);
+
+function isPlainField(type: QuestionType): boolean {
+    return PLAIN_FIELD_TYPES.has(type);
+}
+
+const FIELD_HINTS: Partial<Record<QuestionType, string>> = {
+    [QuestionType.Fio]:
+        'ФИО: три поля — фамилия, имя, отчество. Фамилия и имя обязательны, отчество — по желанию. ' +
+        'Вопрос без оценки, данные участника.',
+    [QuestionType.Certificate]:
+        'Номер сертификата ПФДО: 86 уже зафиксировано, участник вводит 8 цифр. ' +
+        'Вопрос без оценки, данные участника.',
+    [QuestionType.Date]:
+        'Поле «дата»: участник выбирает дату в календаре. Вопрос без оценки, данные участника.',
+    [QuestionType.Email]:
+        'Поле «email»: сервер проверяет формат адреса. Вопрос без оценки, данные участника.',
+    [QuestionType.Municipality]:
+        'Поле «муниципалитет»: участник выбирает из 22 муниципалитетов ХМАО — Югры. ' +
+        'Вопрос без оценки, данные участника.',
+    [QuestionType.Checkbox]:
+        'Одиночный чекбокс: участник отмечает его или оставляет пустым. Вопрос без оценки.',
+    [QuestionType.Phone]:
+        'Поле «телефон»: 10 цифр или 11 с 7/8; сохраняется в формате +7XXXXXXXXXX. ' +
+        'Вопрос без оценки, данные участника.',
+    [QuestionType.Textarea]:
+        'Многострочный ответ участника (до 2000 символов). Вопрос без оценки.',
+    [QuestionType.Consent]:
+        'Старый вопрос-согласие. Согласие теперь появляется автоматически, если в тесте есть поля ПДн.',
+};
+
+function fieldHint(type: QuestionType): string {
+    return FIELD_HINTS[type] ?? '';
+}
+
+// Флаг «персональные данные» доступен только свободным/списочным вопросам без
+// оценки. one/some/match остаются вопросами с вариантами и ПДн не собирают.
+const PD_FLAG_TYPES = new Set<QuestionType>([
+    QuestionType.Text,
+    QuestionType.Textarea,
+    QuestionType.Select,
+    QuestionType.Checkbox,
+]);
+
+function canMarkPersonalData(item: QuestionItem): boolean {
+    return normalizePoints(item) === 0 && PD_FLAG_TYPES.has(item.question.type);
+}
+
+// Если в тесте есть поля ПДн, участнику автоматически покажется согласие.
+const hasDataFields = computed(() => questions.value.some((item) =>
+    isDataFieldType(item.question.type)
+    || (normalizePoints(item) === 0 && !!item.question.isPersonalData)
+));
 
 function removeQuestion(id: number) {
     const idx = questions.value.findIndex(q => q.id === id);
@@ -76,27 +172,75 @@ function uid(uuid?: string): string {
     return uuid || crypto.randomUUID();
 }
 
+// Вес вопроса 0..5, всегда целое. Пустое/некорректное значение — 1 балл.
+function normalizePoints(item: QuestionItem): number {
+    // Поля анкеты (включая согласие) не оцениваются и в зачёт не входят.
+    if (isFieldType(item.question.type)) return 0;
+    const raw = item.question.points as number | string | null | undefined;
+    if (raw === null || raw === undefined || raw === '') return 1;
+    const v = Number(raw);
+    if (!Number.isFinite(v)) return 1;
+    return Math.max(0, Math.min(5, Math.round(v)));
+}
+
 function toBackendQuestion(item: QuestionItem) {
     const type = item.question.type;
     const required = !!item.question.required;
+    const points = normalizePoints(item);
     const questionId = uid(typeof item.question.questionId === 'string' ? item.question.questionId : undefined);
     const image_ids = [...(item.question.imageIds || [])];
 
+    if (type === QuestionType.Select) {
+        // Варианты select — справочник для выбора; правильного ответа нет,
+        // пустые строки не сохраняем (иначе в списке появятся пустые пункты).
+        const answers = (item.answers as TextAnswers[])
+            .map((a) => ({ id: uid(a.uuid), text: (a.text || '').trim(), is_correct: false }))
+            .filter((a) => a.text);
+        return {
+            id: questionId, type: 'select', text: item.question.text, required, points: 0,
+            is_personal_data: !!item.question.isPersonalData,
+            answers, pairs: [], image_ids,
+        };
+    }
+    if (isFieldType(type)) {
+        // fio/certificate/date/email/municipality/checkbox/phone/textarea/consent:
+        // без вариантов и баллов.
+        return {
+            id: questionId, type, text: item.question.text, required, points: 0,
+            // Явные типы ПДн — всегда; checkbox/textarea могут быть помечены вручную.
+            is_personal_data: isDataFieldType(type) || !!item.question.isPersonalData,
+            answers: [], pairs: [], image_ids,
+        };
+    }
     if (type === QuestionType.Match) {
         const pairs = (item.answers as MatchAnswers[]).map((a) => ({
             id: uid(a.uuid),
             left: a.text1,
             right: a.text2,
         }));
-        return { id: questionId, type: 'match', text: item.question.text, required, answers: [], pairs, image_ids };
+        return {
+            id: questionId, type: 'match', text: item.question.text, required, points,
+            is_personal_data: false,
+            answers: [], pairs, image_ids,
+        };
     }
-    const answers = (item.answers as any[]).map((a) => ({
-        id: uid(a.uuid),
-        text: a.text,
-        is_correct: type === QuestionType.Text ? true : !!a.isCorrect,
-    }));
+    // Вопрос без баллов не оценивается: эталон для text не отправляем,
+    // а у one/some оставляем только тексты вариантов (без флага правильного).
+    const scored = points > 0;
+    const answers = (type === QuestionType.Text && !scored)
+        ? []
+        : (item.answers as any[]).map((a) => ({
+            id: uid(a.uuid),
+            text: a.text,
+            is_correct: scored ? (type === QuestionType.Text ? true : !!a.isCorrect) : false,
+        }));
     const mapType = type === QuestionType.One ? 'one' : type === QuestionType.Some ? 'some' : 'text';
-    return { id: questionId, type: mapType, text: item.question.text, required, answers, pairs: [], image_ids };
+    return {
+        id: questionId, type: mapType, text: item.question.text, required, points,
+        // ПДн может собирать только вопрос без оценки (например, свободный ответ).
+        is_personal_data: !scored && !!item.question.isPersonalData,
+        answers, pairs: [], image_ids,
+    };
 }
 
 // ---- бэкенд -> фронтенд ----
@@ -110,6 +254,8 @@ function fromBackendQuestion(q: any): QuestionItem {
             type: q.type as QuestionType,
             text: q.text ?? '',
             required: !!q.required,
+            points: q.points ?? 1,
+            isPersonalData: !!q.is_personal_data,
             imageIds: [...(q.image_ids || [])],
         },
         answers: [],
@@ -227,12 +373,32 @@ watch(
                 <input class="test-desc" type="text" v-model="description" placeholder="Описание (необязательно)" />
             </div>
 
+            <p v-if="hasDataFields" class="data-consent-hint">
+                В тесте есть поля персональных данных — участнику автоматически покажется
+                обязательное согласие на их обработку. Отдельный вопрос-согласие добавлять не нужно.
+            </p>
+
             <div class="questions-list" v-for="questionItem in questions" :key="questionItem.id">
                 <div class="question-required-row">
-                    <label class="required-toggle">
-                        <input type="checkbox" v-model="questionItem.question.required" />
-                        <span>Обязательный вопрос <span class="req-star">*</span></span>
-                    </label>
+                    <div class="question-row-controls">
+                        <label class="required-toggle">
+                            <input type="checkbox" v-model="questionItem.question.required" />
+                            <span>Обязательный вопрос <span class="req-star">*</span></span>
+                        </label>
+                        <label v-if="!isFieldType(questionItem.question.type)" class="points-input">
+                            <span>Баллы</span>
+                            <input
+                                type="number" min="0" max="5" step="1"
+                                v-model.number="questionItem.question.points"
+                                @change="questionItem.question.points = normalizePoints(questionItem)"
+                            />
+                        </label>
+                        <label v-if="canMarkPersonalData(questionItem)" class="required-toggle">
+                            <input type="checkbox" v-model="questionItem.question.isPersonalData" />
+                            <span>Персональные данные</span>
+                        </label>
+                        <span v-if="normalizePoints(questionItem) === 0" class="unscored-hint">без оценки</span>
+                    </div>
                     <button class="remove-question" type="button" @click="removeQuestion(questionItem.id)">
                         Удалить вопрос
                     </button>
@@ -249,6 +415,15 @@ watch(
                                 <div v-else-if="questionItem.question.type === QuestionType.Text">
                     <TextAnswerComponent :question="questionItem.question" :answers="(questionItem.answers as TextAnswers[])" />
                 </div>
+                <div v-else-if="questionItem.question.type === QuestionType.Select">
+                    <SelectOptionsComponent :question="questionItem.question" :answers="(questionItem.answers as TextAnswers[])" />
+                </div>
+                <div v-else-if="isPlainField(questionItem.question.type)">
+                    <FieldQuestionComponent
+                        :question="questionItem.question"
+                        :hint="fieldHint(questionItem.question.type)"
+                    />
+                </div>
 
                 <ImageUploadComponent
                     v-if="questionItem.question.imageIds"
@@ -259,10 +434,25 @@ watch(
             <div class="add-button-select">
                 <label for="question">Форма ответа:</label>
                 <select id="question-type" v-model="currentSelected">
-                    <option :value="QuestionType.One">один правильный</option>
-                    <option :value="QuestionType.Some">несколько правильных</option>
-                    <option :value="QuestionType.Match">сопоставление</option>
-                    <option :value="QuestionType.Text">текст</option>
+                    <optgroup label="Вопросы с оценкой">
+                        <option :value="QuestionType.One">один правильный</option>
+                        <option :value="QuestionType.Some">несколько правильных</option>
+                        <option :value="QuestionType.Match">сопоставление</option>
+                        <option :value="QuestionType.Text">текст</option>
+                    </optgroup>
+                    <optgroup label="Данные участника (без оценки)">
+                        <option :value="QuestionType.Fio">ФИО</option>
+                        <option :value="QuestionType.Certificate">номер сертификата</option>
+                        <option :value="QuestionType.Date">дата</option>
+                        <option :value="QuestionType.Email">email</option>
+                        <option :value="QuestionType.Phone">телефон</option>
+                        <option :value="QuestionType.Municipality">муниципалитет ХМАО</option>
+                    </optgroup>
+                    <optgroup label="Вопросы без оценки">
+                        <option :value="QuestionType.Select">выбор из списка</option>
+                        <option :value="QuestionType.Checkbox">чекбокс</option>
+                        <option :value="QuestionType.Textarea">многострочный текст</option>
+                    </optgroup>
                 </select>
                 <button id="add" @click="addQuestionItem()">Добавить</button>
             </div>

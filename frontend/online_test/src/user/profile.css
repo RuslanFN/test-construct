@@ -22,7 +22,8 @@
 
 .profile-info {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  /* В профиле показываем ровно 4 плитки (логин, фамилия, имя, почта) — 2×2. */
+  grid-template-columns: repeat(2, 1fr);
   gap: 16px;
   background-color: #ffffff;
   border: 1px solid #e2e8f0;

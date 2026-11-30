@@ -15,7 +15,6 @@ def _participant(**over):
         first_name='Иван',
         middle_name=None,
         certificate_number='1234567890',
-        pd_consent=True,
     )
     data.update(over)
     return ParticipantIn(**data)
@@ -231,10 +230,8 @@ async def test_percent_and_persistence(fake_db):
     assert len(fake_db['attempts']._docs) == 1
     saved = fake_db['attempts']._docs[0]
     assert saved['score'] == 1
+    # participant — legacy: передан клиентом, поэтому сохранён
     assert saved['participant']['last_name'] == 'Иванов'
-    # согласие на обработку ПДн зафиксировано в документе попытки
-    assert saved['pd_consent']['granted'] is True
-    assert saved['pd_consent']['granted_at'] is not None
     # веса у question_id в исходном формате
     assert all('question_id' in r for r in saved['results'])
 
@@ -284,6 +281,26 @@ async def test_list_test_attempts_empty(fake_db):
     assert out.average_percent == 0.0
 
 
+async def test_list_attempts_respondent_from_answers(fake_db):
+    """Без participant подпись берётся из ответов на вопросы-поля."""
+    test_id = uuid.uuid4()
+    qid = str(uuid.uuid4())
+    fake_db['attempts']._docs.append({
+        '_id': uuid.uuid4(), 'test_id': test_id, 'score': 0, 'total': 0, 'percent': 0.0,
+        'created_at': __import__('datetime').datetime.now(__import__('datetime').timezone.utc),
+        'results': [{
+            'question_id': qid, 'is_correct': False, 'points': 0,
+            'text': 'ФИО', 'given_texts': ['Иванов Иван'], 'correct_texts': [],
+            'given_answer': [], 'correct_answer': [],
+        }],
+    })
+    out = await attempt_service.list_test_attempts({
+        '_id': test_id, 'title': 'T',
+        'questions': [make_question('text', points=0, qid=uuid.UUID(qid))],
+    })
+    assert out.attempts[0].respondent == 'Иванов Иван'
+
+
 # ---------- get_attempt_detail ----------
 
 async def test_get_attempt_detail_not_found(fake_db):
@@ -329,3 +346,31 @@ async def test_attempts_to_xlsx_returns_bytes(fake_db):
     assert len(data) > 0
     # xlsx — это zip-формат (начинается с PK)
     assert data[:2] == b'PK'
+
+
+async def test_attempts_to_xlsx_contains_answers(fake_db):
+    """В выгрузке есть ответы на вопросы, а не только блок участника."""
+    import io
+
+    from openpyxl import load_workbook
+
+    test_id = uuid.uuid4()
+    q = make_question('text', text='ФИО', points=0, answers=[])
+    fake_db['attempts']._docs.append({
+        '_id': uuid.uuid4(), 'test_id': test_id, 'score': 0, 'total': 0, 'percent': 0.0,
+        'created_at': __import__('datetime').datetime.now(__import__('datetime').timezone.utc),
+        'results': [{
+            'question_id': q['id'], 'is_correct': False, 'points': 0,
+            'text': 'ФИО', 'given_texts': ['Иванов Иван'], 'correct_texts': [],
+            'given_answer': [], 'correct_answer': [],
+        }],
+    })
+    data = await attempt_service.attempts_to_xlsx(
+        {'_id': test_id, 'title': 'T', 'questions': [q]}
+    )
+    ws = load_workbook(io.BytesIO(data)).active
+    headers = [cell.value for cell in ws[1]]
+    assert 'Баллы' in headers
+    assert any('ФИО' in str(h) for h in headers)
+    row = [cell.value for cell in ws[2]]
+    assert 'Иванов Иван' in row

@@ -42,6 +42,9 @@ class TestPublic(BaseModel):
     id: str
     title: str
     description: str | None = None
+    # true, если в тесте есть поля персональных данных: участник обязан дать
+    # согласие на их обработку (одна галочка на всю форму).
+    pd_consent_required: bool = False
     questions: list['QuestionPublic']
 
 
@@ -55,7 +58,14 @@ class QuestionPublic(BaseModel):
     type: str
     text: str
     required: bool = False
+    # вес вопроса для показа результата: 0 — вопрос без оценки
+    points: int = 1
+    # серверный признак поля ПДн (не доверяем клиенту): такие поля показываются
+    # отдельной карточкой «Данные участника» и требуют согласия
+    is_data_field: bool = False
     answers: list[AnswerPublic] = Field(default_factory=list)
+    # готовые варианты для select/municipality: id не нужны, только текст
+    options: list[str] = Field(default_factory=list)
     pairs_left: list[str] = Field(default_factory=list)
     pairs_right: list[str] = Field(default_factory=list)
     image_urls: list[str] = Field(default_factory=list)  # готовые ссылки /api/media/{id}

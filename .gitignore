@@ -56,6 +56,8 @@ pnpm-debug.log*
 .idea/
 .vscode/
 !.vscode/extensions.json
+# Локальное рабочее пространство Obsidian (пути/раскладка редактора)
+.obsidian/
 .DS_Store
 Thumbs.db
 *.suo

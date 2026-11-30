@@ -59,6 +59,10 @@ def get_client() -> AsyncMongoClient:
             mongo_uri,
             serverSelectionTimeoutMS=5000,
             uuidRepresentation='standard',
+            # Mongo хранит BSON-даты в UTC. Без tz_aware pymongo отдаёт naive
+            # datetime, и API сериализует его без смещения — браузер принимает
+            # такое время за локальное и показывает сдвиг на часовой пояс.
+            tz_aware=True,
         )
     return _client
 

@@ -3,6 +3,7 @@ import { ref, computed, onMounted, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { api } from '../api';
 import Pagination from '../components/Pagination.vue';
+import { formatDateTime } from '../datetime';
 
 const router = useRouter();
 
@@ -125,10 +126,6 @@ async function deleteUser(u) {
   } catch (e) {
     alert(e.message);
   }
-}
-
-function fmtDate(iso) {
-  try { return new Date(iso).toLocaleString('ru-RU'); } catch { return iso; }
 }
 
 function statusLabel(s) {
@@ -254,7 +251,7 @@ onMounted(() => {
                 {{ approvalLabel(u) }}
               </span>
             </td>
-            <td>{{ fmtDate(u.created_at) }}</td>
+            <td>{{ formatDateTime(u.created_at) }}</td>
             <td class="cell-actions">
               <template v-if="!u.is_service">
                 <template v-if="u.approval_status === 'pending'">

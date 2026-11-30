@@ -2,7 +2,7 @@ import re
 import uuid
 from datetime import datetime
 
-from pydantic import BaseModel, BeforeValidator, Field, field_validator, model_validator
+from pydantic import BaseModel, BeforeValidator, Field, field_validator
 from typing import Annotated
 
 # Ответ капчи приходит и числом (поле type="number"), и строкой — приводим к строке
@@ -11,14 +11,16 @@ _CaptchaAnswer = Annotated[str | None, BeforeValidator(lambda v: None if v is No
 
 
 class ParticipantIn(BaseModel):
-    """Данные участника, заполняемые перед прохождением (без аккаунта)."""
+    """Данные участника (legacy, необязательны).
+
+    Новый интерфейс не собирает ФИО/сертификат отдельным блоком — методист
+    добавляет их вопросами-полями (`points=0`). Схема оставлена, чтобы старые
+    клиенты и сохранённые попытки продолжали читаться.
+    """
     last_name: str
     first_name: str
     middle_name: str | None = None
     certificate_number: str
-    # Согласие на обработку ПДн (152-ФЗ). Чекбокс в интерфейсе НЕ отмечен
-    # по умолчанию: сервер принимает отправку только при явном согласии.
-    pd_consent: bool = False
 
     @field_validator('last_name', 'first_name')
     @classmethod
@@ -48,14 +50,6 @@ class ParticipantIn(BaseModel):
             raise ValueError('Номер сертификата должен состоять из 10 цифр')
         return v
 
-    @model_validator(mode='after')
-    def consent_required(self) -> 'ParticipantIn':
-        # Проверяем ПОСЛЕ подстановки значений по умолчанию: иначе отсутствующее
-        # поле молча стало бы False и согласие можно было бы не давать.
-        if not self.pd_consent:
-            raise ValueError('Необходимо согласие на обработку персональных данных')
-        return self
-
 
 class ParticipantOut(BaseModel):
     last_name: str
@@ -74,8 +68,12 @@ class GivenAnswer(BaseModel):
 
 
 class AttemptSubmit(BaseModel):
-    participant: ParticipantIn
+    # Необязателен: данные участника теперь собираются вопросами теста.
+    participant: ParticipantIn | None = None
     answers: list[GivenAnswer] = Field(default_factory=list)
+    # Согласие на обработку ПДн. Если в тесте есть поля ПДн, сервер требует
+    # явное `true`; галочка в интерфейсе одна на всю форму.
+    pd_consent: bool = False
     # проверка «я не робот» — на каждую отправку (проверяется в роутере)
     captcha_token: str | None = None
     # ответ вводится цифрами: поле type="number" присылает число — принимаем оба типа
@@ -87,6 +85,8 @@ class AttemptSubmit(BaseModel):
 class QuestionResultOut(BaseModel):
     question_id: str
     is_correct: bool
+    # вес вопроса: 0 — вопрос без оценки (в зачёт не идёт)
+    points: int = 0
     given_answer: list[str]
     correct_answer: list[str]
 
@@ -109,6 +109,9 @@ class AttemptSummary(BaseModel):
     user_id: str | None = None
     guest_name: str | None = None
     participant: ParticipantOut | None = None
+    # Подпись для таблицы результатов, если participant нет (новые попытки):
+    # первые непустые ответы на вопросы-поля теста.
+    respondent: str | None = None
     score: int
     total: int
     percent: float
@@ -130,6 +133,8 @@ class QuestionDetail(BaseModel):
     type: str
     text: str
     is_correct: bool
+    # вес вопроса: 0 — вопрос без оценки (показываем ввод, а не ✓/✗)
+    points: int = 0
     given: list[str] = Field(default_factory=list)     # что ответил (текстом)
     correct: list[str] = Field(default_factory=list)   # правильный ответ (текстом)
 
@@ -141,6 +146,7 @@ class AttemptDetail(BaseModel):
     test_title: str
     guest_name: str | None = None
     participant: ParticipantOut | None = None
+    respondent: str | None = None
     user_id: str | None = None
     score: int
     total: int

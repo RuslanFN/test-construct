@@ -4,8 +4,12 @@ from typing import Any
 
 from fastapi import HTTPException, status
 
+from constants import MUNICIPALITIES
 from db import get_db
+from models.question import Question
+from models.question_type import DATA_TYPES, PD_FLAG_TYPES, QuestionType, UNSCORED_TYPES
 from models.test import Author, Test, TestStatus
+from services.question_rules import is_data_field, question_points
 from schemas.test import (
     AnswerPublic,
     QuestionPublic,
@@ -25,13 +29,61 @@ def _ownership_filter(user: dict) -> dict:
     return {'author.user_id': user['_id']}
 
 
+def _normalize_questions(questions: list[Question]) -> list[Question]:
+    """Нормализует вопросы перед сохранением.
+
+    Вопрос с весом 0 не оценивается, поэтому правильного ответа у него быть не
+    должно. Сбрасываем `is_correct` на сервере: клиент не может «подделать»
+    зачёт, прислав флаг правильного ответа для вопроса-поля анкеты.
+
+    Поля анкеты (`fio`, `certificate`, `date`, `email`, `select`,
+    `municipality`, `checkbox`, `phone`, `textarea`) и `consent` всегда без
+    оценки. У `select` остаются варианты (это справочник для выбора), но без
+    правильного ответа; у остальных полей варианты и пары очищаются.
+
+    Флаг `is_personal_data` тоже нормализуется: у явных типов ПДн он всегда
+    `true`, у зачётных вопросов — всегда `false`. Клиент не может «назначить»
+    зачётный вопрос полем ПДн и наоборот.
+    """
+    for q in questions:
+        if q.type in UNSCORED_TYPES:
+            q.points = 0
+            q.pairs = []
+            if q.type == QuestionType.SELECT:
+                # Пустые варианты не нужны: они не выбираются и засоряют список.
+                for a in q.answers:
+                    a.text = a.text.strip()
+                    a.is_correct = False
+                q.answers = [a for a in q.answers if a.text]
+            else:
+                q.answers = []
+            # Явные ПДн-типы всегда помечены, у остальных полей флаг методиста
+            # сохраняем (кроме согласия — это не сбор данных).
+            if q.type in DATA_TYPES:
+                q.is_personal_data = True
+            elif q.type == QuestionType.CONSENT:
+                q.is_personal_data = False
+            continue
+        if q.points == 0:
+            for a in q.answers:
+                a.is_correct = False
+            # Флаг ПДн допустим только у свободных/списочных полей (`text`,
+            # `textarea`, `select`, `checkbox`); у one/some/match его сбрасываем.
+            if q.type not in PD_FLAG_TYPES:
+                q.is_personal_data = False
+            continue
+        # Зачётный вопрос не может собирать персональные данные.
+        q.is_personal_data = False
+    return questions
+
+
 async def create_test(payload: TestCreate, author_doc: dict) -> dict:
     test = Test(
         title=payload.title,
         description=payload.description,
         author=Author(user_id=author_doc['_id'], username=author_doc['username']),
         status=payload.status,
-        questions=payload.questions,
+        questions=_normalize_questions(payload.questions),
     )
     doc: dict[str, Any] = test.model_dump()
     doc['_id'] = doc.pop('id')
@@ -79,7 +131,7 @@ async def update_test(test_id: uuid.UUID, payload: TestCreate, user: dict) -> di
         author=Author(**existing['author']),
         status=payload.status,
         public_token=existing['public_token'],
-        questions=payload.questions,
+        questions=_normalize_questions(payload.questions),
         created_at=existing['created_at'],
     ).model_dump()
     doc['_id'] = doc.pop('id')
@@ -201,26 +253,59 @@ async def get_published_by_token(token: str) -> dict:
     return doc
 
 
+def _question_public_points(question: dict) -> int:
+    """Вес вопроса для публичного API (0..5). Без поля — 1 балл (старые тесты)."""
+    return question_points(question)
+
+
+def _question_options(question: dict) -> list[str]:
+    """Варианты для select/municipality: только текст, без id и is_correct."""
+    qtype = question.get('type')
+    if qtype == QuestionType.MUNICIPALITY.value:
+        return list(MUNICIPALITIES)
+    if qtype == QuestionType.SELECT.value:
+        return [
+            str(a.get('text', '')).strip()
+            for a in question.get('answers', [])
+            if str(a.get('text', '')).strip()
+        ]
+    return []
+
+
 def test_to_public(doc: dict) -> TestPublic:
     """Скрываем правильные ответы от проходящего."""
     questions: list[QuestionPublic] = []
     for q in doc.get('questions', []):
         right = [p['right'] for p in q.get('pairs', [])]
         left = [p['left'] for p in q.get('pairs', [])]
+        qtype = q['type']
+        # У select варианты отдаются в options (id не нужны), answers — для one/some.
+        answers = (
+            []
+            if qtype == QuestionType.SELECT.value
+            else [AnswerPublic(id=str(a['id']), text=a['text']) for a in q.get('answers', [])]
+        )
         questions.append(QuestionPublic(
             id=str(q['id']),
-            type=q['type'],
+            type=qtype,
             text=q.get('text', ''),
             required=q.get('required', False),
-            answers=[AnswerPublic(id=str(a['id']), text=a['text']) for a in q.get('answers', [])],
+            points=_question_public_points(q),
+            # Признак поля ПДн считаем на сервере, а не берём из запроса клиента.
+            is_data_field=is_data_field(q),
+            answers=answers,
+            options=_question_options(q),
             pairs_left=left,
             pairs_right=right,
             image_urls=[f'/api/media/{i}' for i in q.get('image_ids', [])],
         ))
+    raw_questions = doc.get('questions', [])
     return TestPublic(
         id=str(doc['_id']),
         title=doc['title'],
         description=doc.get('description'),
+        # Если в тесте есть хоть одно поле ПДн, участник обязан дать согласие.
+        pd_consent_required=any(is_data_field(q) for q in raw_questions),
         questions=questions,
     )
 

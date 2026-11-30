@@ -94,16 +94,8 @@ defineExpose({ loadTests });
             <span class="profile-value">{{ user.first_name }}</span>
         </div>
         <div class="profile-item">
-            <span class="profile-label">Отчество</span>
-            <span class="profile-value">{{ user.middle_name || '—' }}</span>
-        </div>
-        <div class="profile-item">
             <span class="profile-label">Почта</span>
             <span class="profile-value">{{ user.email }}</span>
-        </div>
-        <div class="profile-item">
-            <span class="profile-label">Телефон</span>
-            <span class="profile-value">{{ user.phone || '—' }}</span>
         </div>
     </div>
     <div class="profile-actions-top">

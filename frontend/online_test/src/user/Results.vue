@@ -3,6 +3,7 @@ import { ref, computed, onMounted, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { api } from '../api';
 import Pagination from '../components/Pagination.vue';
+import { formatDateTime, formatFieldValue } from '../datetime';
 
 const route = useRoute();
 const router = useRouter();
@@ -39,25 +40,40 @@ async function exportCsv() {
   }
 }
 
-function fmtDate(iso) {
-  try {
-    return new Date(iso).toLocaleString('ru-RU');
-  } catch {
-    return iso;
-  }
+function fmtGiven(q) {
+  if (!q.given.length) return '— (нет ответа)';
+  return q.given.map((value) => formatFieldValue(q.type, value)).join(', ');
 }
 
 function nameOf(a) {
+  // Старые попытки: данные участника отдельным блоком.
   if (a.participant) {
     const p = a.participant;
     const fio = [p.last_name, p.first_name, p.middle_name].filter(Boolean).join(' ');
     return fio + (p.certificate_number ? ` (№ ${p.certificate_number})` : '');
   }
+  // Новые попытки: подпись из ответов на вопросы-поля теста.
+  if (a.respondent) return a.respondent;
   return a.guest_name || (a.user_id ? 'Пользователь' : 'Аноним');
 }
 
 function typeLabel(t) {
-  return { one: 'один ответ', some: 'несколько', match: 'сопоставление', text: 'текст' }[t] || t;
+  return {
+    one: 'один ответ',
+    some: 'несколько',
+    match: 'сопоставление',
+    text: 'текст',
+    textarea: 'многострочный текст',
+    fio: 'ФИО',
+    certificate: 'сертификат',
+    date: 'дата',
+    email: 'email',
+    select: 'выбор из списка',
+    municipality: 'муниципалитет',
+    checkbox: 'чекбокс',
+    phone: 'телефон',
+    consent: 'согласие',
+  }[t] || t;
 }
 
 async function load() {
@@ -148,7 +164,7 @@ watch(
             <tr>
               <th></th>
               <th>Кто прошёл</th>
-              <th>Результат</th>
+              <th>Баллы</th>
               <th>Процент</th>
               <th>Дата</th>
             </tr>
@@ -158,11 +174,12 @@ watch(
               <tr class="clickable-row" @click="toggle(a.id)">
                 <td class="caret">{{ expanded === a.id ? '▾' : '▸' }}</td>
                 <td class="cell-name" :title="nameOf(a)">{{ nameOf(a) }}</td>
-                <td>{{ a.score }} / {{ a.total }}</td>
+                <td>{{ a.total > 0 ? `${a.score} / ${a.total}` : '—' }}</td>
                 <td>
-                  <span class="pct" :class="a.percent >= 60 ? 'pct-pass' : 'pct-fail'">{{ a.percent }}%</span>
+                  <span v-if="a.total > 0" class="pct" :class="a.percent >= 60 ? 'pct-pass' : 'pct-fail'">{{ a.percent }}%</span>
+                  <span v-else class="pct">—</span>
                 </td>
-                <td>{{ fmtDate(a.created_at) }}</td>
+                <td>{{ formatDateTime(a.created_at) }}</td>
               </tr>
               <tr v-if="expanded === a.id" class="detail-row">
                 <td colspan="5">
@@ -174,22 +191,20 @@ watch(
                         v-for="(q, qi) in details[a.id].data.questions"
                         :key="q.question_id"
                         class="detail-item"
-                        :class="q.is_correct ? 'ok' : 'bad'"
+                        :class="q.points > 0 ? (q.is_correct ? 'ok' : 'bad') : 'unscored'"
                       >
                         <div class="detail-qtext">
                           <span class="detail-qnum">{{ qi + 1 }}.</span>
                           {{ q.text || '—' }}
                           <span class="detail-type">{{ typeLabel(q.type) }}</span>
-                          <span class="detail-mark">{{ q.is_correct ? '✓ верно' : '✗ неверно' }}</span>
+                          <span class="detail-mark">{{ q.points > 0 ? (q.is_correct ? '✓ верно' : '✗ неверно') : '— без оценки' }}</span>
                         </div>
                         <div class="detail-answers">
                           <div class="detail-line">
                             <span class="detail-label">Ответ:</span>
-                            <span class="detail-given">
-                              {{ q.given.length ? q.given.join(', ') : '— (нет ответа)' }}
-                            </span>
+                            <span class="detail-given">{{ fmtGiven(q) }}</span>
                           </div>
-                          <div v-if="!q.is_correct" class="detail-line">
+                          <div v-if="q.points > 0 && !q.is_correct" class="detail-line">
                             <span class="detail-label">Правильно:</span>
                             <span class="detail-correct">{{ q.correct.join(', ') }}</span>
                           </div>

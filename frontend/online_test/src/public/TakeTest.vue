@@ -3,16 +3,14 @@ import { ref, onMounted, computed, watch } from 'vue';
 import { api } from '../api';
 import ImageCarousel from '../components/ImageCarousel.vue';
 import CaptchaBox from '../components/CaptchaBox.vue';
+import { dateDigits, formatDateDigits, formatIsoDate, isoFromDateDigits } from '../datetime';
 import '../components/carousel.css';
 
 const props = defineProps({ token: { type: String, required: true } });
 
-// Политика в отношении обработки персональных данных (на неё ссылается согласие).
+// Политика в отношении обработки персональных данных (на неё ссылается
+// вопрос-согласие). Согласие — обычный вопрос теста типа `consent`.
 const policyUrl = 'https://disk.yandex.ru/i/o7dzQkHBFOsuMg';
-
-// Согласие на обработку ПДн: по умолчанию НЕ отмечено (152-ФЗ).
-// Без него отправка заблокирована и на клиенте, и на сервере.
-const pdConsent = ref(false);
 
 const test = ref(null);
 const loading = ref(true);
@@ -34,14 +32,6 @@ function startCooldown(seconds) {
     }
   }, 1000);
 }
-
-// данные участника (без аккаунта)
-const participant = ref({
-  last_name: '',
-  first_name: '',
-  middle_name: '',
-  certificate_number: '',
-});
 
 // Капча «я не робот» — обязательна на каждую отправку, появляется в конце
 // (по кнопке «Завершить»), поэтому TTL задачи не тикает, пока решают тест.
@@ -73,6 +63,10 @@ function closeCaptcha() {
 // ответы: по questionId
 const answers = ref({}); // { [qid]: { selected: [], matches: {} } }
 
+// Согласие на обработку ПДн: одна галочка на всю форму, появляется
+// автоматически, если в тесте есть поля данных участника.
+const consentGranted = ref(false);
+
 function ensureAnswer(qid) {
   if (!answers.value[qid]) answers.value[qid] = { selected: [], matches: {} };
   return answers.value[qid];
@@ -91,6 +85,175 @@ function toggleMultiple(q, answerId) {
 
 function setText(q, value) {
   answers.value[q.id] = { selected: [value], matches: {} };
+}
+
+// Ограничения ввода на клиенте — только удобство: сервер всё равно проверяет
+// формат (attempt_service._field_value). Храним и отправляем только цифры.
+function onlyDigits(value) {
+  return String(value ?? '').replace(/\D/g, '');
+}
+
+// ПФДО всегда начинается с 86 — эта часть зафиксирована в интерфейсе.
+const CERTIFICATE_PREFIX = '86';
+const CERTIFICATE_TAIL_LEN = 8;
+
+function certificateTailDigits(value) {
+  let digits = onlyDigits(value);
+  // Вставили полный номер (86 + 8 цифр) — не задваиваем префикс.
+  if (digits.length >= 10 && digits.startsWith(CERTIFICATE_PREFIX)) {
+    digits = digits.slice(CERTIFICATE_PREFIX.length);
+  }
+  return digits.slice(0, CERTIFICATE_TAIL_LEN);
+}
+
+function phoneDigits(value) {
+  let digits = onlyDigits(value);
+  // Номер могли вставить целиком с кодом страны (7/8 + 10 цифр) — отбрасываем его.
+  if (digits.length > 10 && (digits[0] === '7' || digits[0] === '8')) {
+    digits = digits.slice(1);
+  }
+  return digits.slice(0, 10);
+}
+
+// Национальная часть без +7: «(999) 123-45-67». Сам +7 показываем отдельно,
+// чтобы его нельзя было стереть или испортить.
+function formatPhone(digits) {
+  if (!digits) return '';
+  if (digits.length < 3) return `(${digits}`;
+  let out = `(${digits.slice(0, 3)})`;
+  if (digits.length > 3) out += ` ${digits.slice(3, 6)}`;
+  if (digits.length > 6) out += `-${digits.slice(6, 8)}`;
+  if (digits.length > 8) out += `-${digits.slice(8, 10)}`;
+  return out;
+}
+
+function textValue(q) {
+  const value = answers.value[q.id]?.selected?.[0];
+  return typeof value === 'string' ? value : '';
+}
+
+// Дата: участнику показываем привычный порядок ДД.ММ.ГГГГ, а в ответе
+// сохраняем ISO (YYYY-MM-DD), который ожидает сервер. Черновик нужен, чтобы
+// поле не «прыгало» на неполном вводе (например, «30.11»).
+const dateDrafts = ref({}); // { [qid]: 'ДД.ММ.ГГГГ' }
+
+function dateDisplay(q) {
+  if (Object.prototype.hasOwnProperty.call(dateDrafts.value, q.id)) {
+    return dateDrafts.value[q.id];
+  }
+  return formatIsoDate(textValue(q));
+}
+
+function onDateInput(q, event) {
+  const raw = String(event.target.value ?? '');
+  // Вставка ISO-даты не должна превращаться в «20.26.1130».
+  const isoMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(raw);
+  const digits = isoMatch
+    ? `${isoMatch[3]}${isoMatch[2]}${isoMatch[1]}`
+    : dateDigits(raw);
+  const formatted = formatDateDigits(digits);
+  dateDrafts.value[q.id] = formatted;
+  event.target.value = formatted;
+  setCaretToEnd(event.target);
+  setText(q, isoFromDateDigits(digits));
+}
+
+function phoneDisplay(q) {
+  return formatPhone(phoneDigits(textValue(q)));
+}
+
+// В состоянии храним полный номер (86 + 8 цифр), а в поле показываем только хвост.
+function certificateTailValue(q) {
+  const value = textValue(q);
+  return value.startsWith(CERTIFICATE_PREFIX) ? value.slice(CERTIFICATE_PREFIX.length) : '';
+}
+
+function setCaretToEnd(el) {
+  if (typeof el.setSelectionRange !== 'function') return;
+  const end = el.value.length;
+  el.setSelectionRange(end, end);
+}
+
+function onCertificateInput(q, event) {
+  const tail = certificateTailDigits(event.target.value);
+  event.target.value = tail;
+  // Пустой хвост — это пустой ответ: иначе необязательное поле отправит «86».
+  setText(q, tail ? `${CERTIFICATE_PREFIX}${tail}` : '');
+}
+
+function onPhoneInput(q, event) {
+  const digits = phoneDigits(event.target.value);
+  const formatted = formatPhone(digits);
+  event.target.value = formatted;
+  setCaretToEnd(event.target);
+  setText(q, digits);
+}
+
+function onPhoneKeydown(q, event) {
+  if (event.key !== 'Backspace') return;
+  if (event.ctrlKey || event.metaKey || event.altKey) return;
+  const el = event.target;
+  if (el.selectionStart !== el.selectionEnd || el.selectionStart === 0) return;
+  // Курсор после «)», пробела или дефиса: обычный Backspace вернёт разделитель
+  // обратно. Удаляем последнюю цифру — тогда маска сдвигается.
+  if (/\d/.test(el.value[el.selectionStart - 1])) return;
+  event.preventDefault();
+  const digits = phoneDigits(el.value).slice(0, -1);
+  el.value = formatPhone(digits);
+  setCaretToEnd(el);
+  setText(q, digits);
+}
+
+// Одиночный чекбокс (и согласие): непустой selected означает галочку.
+function setCheckbox(q, checked) {
+  answers.value[q.id] = { selected: checked ? ['1'] : [], matches: {} };
+}
+
+function isChecked(q) {
+  return !!answers.value[q.id]?.selected?.length;
+}
+
+// ФИО — три отдельных поля: фамилия, имя, отчество. На сервер уходят тремя
+// значениями, а сохраняются одной строкой «Иванов Иван Иванович».
+function ensureFio(q) {
+  const a = ensureAnswer(q.id);
+  if (!Array.isArray(a.selected) || a.selected.length !== 3) {
+    a.selected = ['', '', ''];
+  }
+  return a;
+}
+
+function setFio(q, index, value) {
+  ensureFio(q).selected[index] = value;
+}
+
+function fioValue(q, index) {
+  return answers.value[q.id]?.selected?.[index] || '';
+}
+
+// Подпись поля данных, если методист не задал свой текст.
+function dataLabel(q) {
+  return {
+    fio: 'ФИО',
+    certificate: 'Номер сертификата',
+    date: 'Дата',
+    email: 'Электронная почта',
+    phone: 'Телефон',
+    municipality: 'Муниципалитет',
+    select: 'Значение из списка',
+    checkbox: 'Подтверждение',
+    textarea: 'Ответ',
+    text: 'Ответ',
+  }[q.type] || 'Данные участника';
+}
+
+// Согласие — тот же одиночный чекбокс, отдельные имена оставлены для шаблона.
+function setConsent(q, checked) {
+  setCheckbox(q, checked);
+}
+
+function isConsentChecked(q) {
+  return isChecked(q);
 }
 
 // Порядок правых вариантов для вопроса-сопоставления: массив rightIdx,
@@ -213,6 +376,7 @@ function syncMatches(q) {
 async function load() {
   loading.value = true;
   error.value = '';
+  dateDrafts.value = {};
   try {
     test.value = await api.getPublicTest(props.token);
     // для вопросов-сопоставлений сразу перемешиваем правые варианты,
@@ -235,16 +399,34 @@ async function load() {
   }
 }
 
+// Поля данных участника показываются отдельной карточкой без нумерации,
+// согласие — автоматически; нумеруются только обычные вопросы теста.
+const dataFields = computed(() =>
+  (test.value?.questions || []).filter((q) => q.is_data_field),
+);
+const legacyConsent = computed(() =>
+  (test.value?.questions || []).find((q) => q.type === 'consent'),
+);
+const autoConsent = computed(() =>
+  !!test.value?.pd_consent_required && !legacyConsent.value,
+);
+const regularQuestions = computed(() =>
+  (test.value?.questions || []).filter((q) => !q.is_data_field && q.type !== 'consent'),
+);
+// В результате показываем только зачётные вопросы, нумеруя их подряд.
+const scoredResults = computed(() =>
+  (result.value?.results || []).filter((r) => r.points > 0),
+);
+
 const canSubmit = computed(() => {
   if (!test.value || test.value.questions.length === 0) return false;
-  // данные участника обязательны (отчество — нет)
-  const p = participant.value;
-  if (!p.last_name.trim() || !p.first_name.trim()) return false;
-  if (!/^\d{10}$/.test(p.certificate_number.trim())) return false;
-  // согласие на обработку ПДн обязательно (чекбокс не отмечен по умолчанию)
-  if (!pdConsent.value) return false;
+  // Если в тесте есть ПДн, без согласия отправка невозможна.
+  if (autoConsent.value && !consentGranted.value) return false;
   for (const q of test.value.questions) {
-    if (!q.required) continue;
+    // Legacy-согласие обязательно, если в тесте есть поля ПДн, даже когда
+    // методист снял у вопроса флаг «обязательный».
+    const mustAnswer = q.required || (q.type === 'consent' && test.value.pd_consent_required);
+    if (!mustAnswer) continue;
     const a = answers.value[q.id];
     let ok = false;
     if (a) {
@@ -252,6 +434,19 @@ const canSubmit = computed(() => {
         // все правые варианты расставляются по позициям — считаем отвеченным,
         // если варианты вообще есть
         ok = q.pairs_left.length > 0;
+      } else if (q.type === 'fio') {
+        // ФИО: обязательны фамилия и имя, отчество — по желанию.
+        const parts = Array.isArray(a.selected) ? a.selected : [];
+        ok = !!parts[0]?.trim() && !!parts[1]?.trim();
+      } else if (q.type === 'phone') {
+        // Маска не даёт ввести больше 10 цифр; для обязательного поля ждём все.
+        ok = phoneDigits(a.selected?.[0] || '').length === 10;
+      } else if (q.type === 'certificate') {
+        // В поле зафиксировано 86, участник вводит 8 цифр; в ответе — полные 10.
+        ok = /^86\d{8}$/.test(String(a.selected?.[0] || ''));
+      } else if (q.type === 'date') {
+        // В ответе хранится ISO только после полной существующей даты.
+        ok = /^\d{4}-\d{2}-\d{2}$/.test(String(a.selected?.[0] || ''));
       } else {
         ok = a.selected.some((v) => (typeof v === 'string' ? v.trim() !== '' : true));
       }
@@ -266,18 +461,12 @@ async function submit() {
   error.value = '';
   try {
     const payload = {
-      participant: {
-        last_name: participant.value.last_name.trim(),
-        first_name: participant.value.first_name.trim(),
-        middle_name: participant.value.middle_name.trim() || null,
-        certificate_number: participant.value.certificate_number.trim(),
-        pd_consent: pdConsent.value,
-      },
       answers: Object.entries(answers.value).map(([qid, a]) => ({
         question_id: qid,
         selected: a.selected,
         matches: Object.entries(a.matches).map(([l, r]) => [Number(l), Number(r)]),
       })),
+      pd_consent: consentGranted.value,
       captcha_token: captcha.value.token,
       captcha_answer: captcha.value.answer,
       captcha_honeypot: captcha.value.honeypot,
@@ -317,9 +506,9 @@ watch(
     test.value = null;
     result.value = null;
     answers.value = {};
+    dateDrafts.value = {};
+    consentGranted.value = false;
 
-    participant.value = { last_name: '', first_name: '', middle_name: '', certificate_number: '' };
-    pdConsent.value = false;
     captcha.value = { token: null, answer: '', honeypot: null };
     captchaOpen.value = false;
     captchaBox.value?.reset?.();
@@ -337,16 +526,25 @@ watch(
     <p v-if="error" class="take-error">{{ error }}</p>
 
     <div v-if="result" class="take-result">
-      <h1>Результат</h1>
-      <div class="score-circle" :class="result.percent >= 60 ? 'score-pass' : 'score-fail'">
-        {{ result.percent }}%
-      </div>
-      <p class="score-text">Правильных ответов: {{ result.score }} из {{ result.total }}</p>
-      <ul class="result-list">
-        <li v-for="(r, i) in result.results" :key="r.question_id" :class="r.is_correct ? 'ok' : 'bad'">
-          Вопрос {{ i + 1 }}: {{ r.is_correct ? 'верно' : 'неверно' }}
-        </li>
-      </ul>
+      <!-- Зачётные вопросы: показываем результат и разбор только по ним. -->
+      <template v-if="result.total > 0">
+        <h1>Результат</h1>
+        <div class="score-circle" :class="result.percent >= 60 ? 'score-pass' : 'score-fail'">
+          {{ result.percent }}%
+        </div>
+        <p class="score-text">Баллы: {{ result.score }} из {{ result.total }}</p>
+        <ul class="result-list">
+          <li v-for="(r, i) in scoredResults" :key="r.question_id"
+              :class="r.is_correct ? 'ok' : 'bad'">
+            Вопрос {{ i + 1 }}: {{ r.is_correct ? 'верно' : 'неверно' }}
+          </li>
+        </ul>
+      </template>
+      <!-- Тест без зачётных вопросов: только сбор данных. -->
+      <template v-else>
+        <h1 class="thanks-title">Спасибо!</h1>
+        <p class="score-text">Ответы отправлены.</p>
+      </template>
     </div>
 
     <template v-else-if="test">
@@ -355,53 +553,155 @@ watch(
         <p v-if="test.description" class="take-desc">{{ test.description }}</p>
       </div>
 
-      <div class="take-participant">
-        <p class="take-participant-title">Данные участника</p>
-        <div class="take-participant-grid">
-          <label class="take-field">
-            <span>Фамилия <span class="take-required">*</span></span>
-            <input type="text" v-model="participant.last_name" maxlength="30" placeholder="Иванов" />
-          </label>
-          <label class="take-field">
-            <span>Имя <span class="take-required">*</span></span>
-            <input type="text" v-model="participant.first_name" maxlength="30" placeholder="Иван" />
-          </label>
-          <label class="take-field">
-            <span>Отчество</span>
-            <input type="text" v-model="participant.middle_name" maxlength="30" placeholder="Иванович" />
-          </label>
-          <label class="take-field">
+      <!-- Данные участника: компактная карточка без нумерации. -->
+      <section v-if="dataFields.length" class="take-data-card">
+        <h2 class="take-data-title">Данные участника</h2>
+        <div class="take-data-grid">
+          <div
+            v-for="q in dataFields"
+            :key="q.id"
+            class="take-data-field"
+            :class="{ 'take-data-field--wide': q.type === 'fio' || q.type === 'textarea' }"
+          >
+            <label class="take-data-label">
+              {{ q.text || dataLabel(q) }}
+              <span v-if="q.required" class="take-required" title="Обязательное поле">*</span>
+            </label>
 
-            <span>Номер сертификата ПФДО <span class="take-required">*</span></span>
+            <!-- ФИО: фамилия, имя, отчество -->
+            <div v-if="q.type === 'fio'" class="take-fio-grid">
+              <input
+                class="take-text-input" type="text" placeholder="Фамилия"
+                autocomplete="family-name" maxlength="30"
+                :value="fioValue(q, 0)" @input="setFio(q, 0, $event.target.value)"
+              />
+              <input
+                class="take-text-input" type="text" placeholder="Имя"
+                autocomplete="given-name" maxlength="30"
+                :value="fioValue(q, 1)" @input="setFio(q, 1, $event.target.value)"
+              />
+              <input
+                class="take-text-input" type="text" placeholder="Отчество (если есть)"
+                autocomplete="additional-name" maxlength="30"
+                :value="fioValue(q, 2)" @input="setFio(q, 2, $event.target.value)"
+              />
+            </div>
+
+            <!-- Номер сертификата ПФДО: 86 зафиксировано, вводятся 8 цифр -->
+            <div v-else-if="q.type === 'certificate'" class="take-fixed-input">
+              <span class="take-fixed-prefix">86</span>
+              <input
+                class="take-fixed-field" type="text" inputmode="numeric" autocomplete="off"
+                maxlength="20" placeholder="12345678"
+                :value="certificateTailValue(q)" @input="onCertificateInput(q, $event)"
+              />
+            </div>
+
+            <!-- Дата: показываем ДД.ММ.ГГГГ, в ответ сохраняем ISO -->
             <input
-              type="text"
-              v-model="participant.certificate_number"
-              inputmode="numeric"
-              maxlength="10"
-              placeholder="10 цифр"
-              @input="participant.certificate_number = participant.certificate_number.replace(/\D/g, '').slice(0, 10)"
+              v-else-if="q.type === 'date'" class="take-text-input" type="text"
+              inputmode="numeric" autocomplete="off" maxlength="10"
+              placeholder="ДД.ММ.ГГГГ"
+              :value="dateDisplay(q)" @input="onDateInput(q, $event)"
             />
-          </label>
-        </div>
 
-        <div class="take-consent">
-          <label class="take-consent-label">
-            <input type="checkbox" v-model="pdConsent" />
-            <span>
-              Я подтверждаю, что являюсь законным представителем несовершеннолетнего
-              (или действую с его согласия), и даю согласие на обработку персональных
-              данных в соответствии с
-              <a :href="policyUrl" target="_blank" rel="noopener noreferrer">Политикой
-              в отношении обработки персональных данных</a>
-            </span>
-          </label>
+            <!-- Email -->
+            <input
+              v-else-if="q.type === 'email'" class="take-text-input" type="email"
+              autocomplete="email" maxlength="254" placeholder="name@example.com"
+              @input="setText(q, $event.target.value)"
+            />
+
+            <!-- Телефон: +7 уже введён, дальше только цифры с маской -->
+            <div v-else-if="q.type === 'phone'" class="take-fixed-input">
+              <span class="take-fixed-prefix">+7</span>
+              <input
+                class="take-fixed-field" type="tel" inputmode="numeric"
+                autocomplete="tel" maxlength="32" placeholder="(___) ___-__-__"
+                :value="phoneDisplay(q)"
+                @input="onPhoneInput(q, $event)"
+                @keydown="onPhoneKeydown(q, $event)"
+              />
+            </div>
+
+            <!-- Список / муниципалитет -->
+            <select
+              v-else-if="q.type === 'select' || q.type === 'municipality'"
+              class="take-text-input" @change="setText(q, $event.target.value)"
+            >
+              <option value="">
+                {{ q.type === 'municipality' ? 'Выберите муниципалитет' : 'Выберите значение' }}
+              </option>
+              <option v-for="option in (q.options || [])" :key="option" :value="option">
+                {{ option }}
+              </option>
+            </select>
+
+            <!-- Чекбокс -->
+            <label v-else-if="q.type === 'checkbox'" class="take-consent-label">
+              <input
+                type="checkbox" :checked="isChecked(q)"
+                @change="setCheckbox(q, $event.target.checked)"
+              />
+              <span>Да</span>
+            </label>
+
+            <!-- Многострочный ответ -->
+            <textarea
+              v-else-if="q.type === 'textarea'" class="take-text-input take-textarea"
+              rows="3" maxlength="2000"
+              @input="setText(q, $event.target.value)"
+            ></textarea>
+
+            <!-- Свободный ответ -->
+            <input
+              v-else class="take-text-input" type="text" maxlength="2000"
+              @input="setText(q, $event.target.value)"
+            />
+          </div>
         </div>
+      </section>
+
+      <!-- Согласие появляется автоматически, если в тесте есть поля ПДн. -->
+      <div v-if="autoConsent" class="take-question take-consent-question">
+        <div class="take-qtext">
+          Согласие на обработку персональных данных
+          <span class="take-required" title="Обязательно">*</span>
+        </div>
+        <label class="take-consent-label">
+          <input type="checkbox" v-model="consentGranted" />
+          <span>
+            Я даю согласие на обработку персональных данных в соответствии с
+            <a :href="policyUrl" target="_blank" rel="noopener noreferrer">Политикой
+            в отношении обработки персональных данных</a>
+          </span>
+        </label>
       </div>
 
-      <div class="take-question" v-for="(q, qi) in test.questions" :key="q.id">
+      <!-- Старый вопрос-согласие: читаем тесты, созданные до автосогласия. -->
+      <div v-if="legacyConsent" class="take-question take-consent-question">
+        <div class="take-qtext">
+          Согласие на обработку персональных данных
+          <span v-if="legacyConsent.required" class="take-required" title="Обязательный вопрос">*</span>
+        </div>
+        <label class="take-consent-label">
+          <input
+            type="checkbox" :checked="isConsentChecked(legacyConsent)"
+            @change="setConsent(legacyConsent, $event.target.checked)"
+          />
+          <span>
+            {{ legacyConsent.text || 'Я даю согласие на обработку персональных данных в соответствии с' }}
+            <a :href="policyUrl" target="_blank" rel="noopener noreferrer">Политикой
+            в отношении обработки персональных данных</a>
+          </span>
+        </label>
+      </div>
+
+      <div class="take-question" v-for="(q, qi) in regularQuestions" :key="q.id">
         <div class="take-qtext">
           <span class="take-qnum">{{ qi + 1 }}.</span>
-          {{ q.text || (q.type === 'match' ? 'Сопоставьте значения:' : 'Вопрос ' + (qi + 1)) }}
+          <template v-if="q.type === 'match'">Сопоставьте значения:</template>
+          <template v-else>{{ q.text || 'Вопрос ' + (qi + 1) }}</template>
           <span v-if="q.required" class="take-required" title="Обязательный вопрос">*</span>
         </div>
 
@@ -427,8 +727,73 @@ watch(
 
         <!-- текст -->
         <div v-else-if="q.type === 'text'" class="take-options">
-          <input class="take-text-input" type="text" placeholder="Ваш ответ"
+          <input class="take-text-input" type="text" maxlength="2000" placeholder="Ваш ответ"
                  @input="setText(q, $event.target.value)" />
+        </div>
+
+        <!-- многострочный ответ -->
+        <div v-else-if="q.type === 'textarea'" class="take-options">
+          <textarea class="take-text-input take-textarea" rows="3" maxlength="2000"
+                    placeholder="Ваш ответ"
+                    @input="setText(q, $event.target.value)"></textarea>
+        </div>
+
+        <!-- дата: показываем ДД.ММ.ГГГГ, в ответ сохраняем ISO -->
+        <div v-else-if="q.type === 'date'" class="take-options">
+          <input class="take-text-input" type="text" inputmode="numeric"
+                 autocomplete="off" maxlength="10" placeholder="ДД.ММ.ГГГГ"
+                 :value="dateDisplay(q)" @input="onDateInput(q, $event)" />
+        </div>
+
+        <!-- электронная почта -->
+        <div v-else-if="q.type === 'email'" class="take-options">
+          <input class="take-text-input" type="email" autocomplete="email" maxlength="254"
+                 placeholder="name@example.com"
+                 @input="setText(q, $event.target.value)" />
+        </div>
+
+        <!-- телефон -->
+        <div v-else-if="q.type === 'phone'" class="take-options">
+          <div class="take-fixed-input">
+            <span class="take-fixed-prefix">+7</span>
+            <input class="take-fixed-field" type="tel" inputmode="numeric"
+                   autocomplete="tel" maxlength="32" placeholder="(___) ___-__-__"
+                   :value="phoneDisplay(q)"
+                   @input="onPhoneInput(q, $event)"
+                   @keydown="onPhoneKeydown(q, $event)" />
+          </div>
+        </div>
+
+        <!-- выбор одного значения из списка -->
+        <div v-else-if="q.type === 'select'" class="take-options">
+          <select class="take-text-input" @change="setText(q, $event.target.value)">
+            <option value="">Выберите значение</option>
+            <option v-for="option in (q.options || [])" :key="option" :value="option">
+              {{ option }}
+            </option>
+          </select>
+        </div>
+
+        <!-- муниципалитет ХМАО — фиксированный список с сервера -->
+        <div v-else-if="q.type === 'municipality'" class="take-options">
+          <select class="take-text-input" @change="setText(q, $event.target.value)">
+            <option value="">Выберите муниципалитет</option>
+            <option v-for="option in (q.options || [])" :key="option" :value="option">
+              {{ option }}
+            </option>
+          </select>
+        </div>
+
+        <!-- одиночный чекбокс -->
+        <div v-else-if="q.type === 'checkbox'" class="take-checkbox-question">
+          <label class="take-consent-label">
+            <input
+              type="checkbox"
+              :checked="isChecked(q)"
+              @change="setCheckbox(q, $event.target.checked)"
+            />
+            <span>Да</span>
+          </label>
         </div>
 
         <!-- сопоставление (перестановка перетаскиванием или стрелками) -->

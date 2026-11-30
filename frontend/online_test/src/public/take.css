@@ -20,48 +20,7 @@
 .take-header h1 { margin: 0 0 8px; font-size: 22px; color: #1e293b; }
 .take-desc { margin: 0; color: #64748b; font-size: 14px; }
 
-.take-participant {
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 14px;
-  padding: 24px 28px;
-  margin-bottom: 24px;
-  box-shadow: 0 4px 6px -1px rgba(0,0,0,0.03);
-}
-.take-participant-title {
-  margin: 0 0 16px;
-  font-size: 16px;
-  font-weight: 700;
-  color: #1e293b;
-}
-.take-participant-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px;
-}
-.take-field { display: flex; flex-direction: column; gap: 6px; }
-.take-field span { font-size: 13px; font-weight: 600; color: #334155; }
-.take-field input {
-  width: 100%;
-  padding: 12px 16px;
-  font-size: 14px;
-  color: #0f172a;
-  background: #fff;
-  border: 1px solid #cbd5e1;
-  border-radius: 8px;
-  outline: none;
-}
-.take-field input:focus { border-color: #1f6feb; box-shadow: 0 0 0 3px rgba(31,111,235,0.12); }
-@media (max-width: 560px) {
-  .take-participant-grid { grid-template-columns: 1fr; }
-}
-
-/* Согласие на обработку персональных данных (чекбокс не отмечен по умолчанию) */
-.take-consent {
-  margin-top: 18px;
-  padding-top: 16px;
-  border-top: 1px solid #e2e8f0;
-}
+/* Согласие на обработку ПДн — вопрос без оценки (чекбокс не отмечен по умолчанию) */
 .take-consent-label {
   display: flex;
   align-items: flex-start;
@@ -99,6 +58,51 @@
 .take-required { color: #dc2626; font-weight: 700; }
 .take-hint { font-size: 13px; color: #64748b; margin: 0 0 40px; text-align: right; }
 
+/* Карточка «Данные участника»: компактная сетка без нумерации */
+.take-data-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 20px 24px 22px;
+  margin-bottom: 18px;
+  box-shadow: 0 4px 6px -1px rgba(0,0,0,0.03);
+}
+.take-data-title {
+  margin: 0 0 14px;
+  font-size: 15px;
+  font-weight: 700;
+  color: #1e293b;
+}
+.take-data-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 16px;
+}
+.take-data-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.take-data-field--wide { grid-column: 1 / -1; }
+.take-data-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #334155;
+}
+.take-fio-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.take-textarea { resize: vertical; min-height: 72px; font-family: inherit; line-height: 1.5; }
+.thanks-title { font-size: 28px; }
+
+@media (max-width: 640px) {
+  .take-data-grid { grid-template-columns: 1fr; }
+  .take-fio-grid { grid-template-columns: 1fr; }
+}
+
 .take-options { display: flex; flex-direction: column; gap: 10px; }
 .take-option {
   display: flex; align-items: center; gap: 12px;
@@ -112,8 +116,32 @@
 .take-text-input {
   width: 100%; padding: 12px 16px; font-size: 14px;
   border: 1px solid #cbd5e1; border-radius: 8px; outline: none;
+  background: #ffffff;
 }
 .take-text-input:focus { border-color: #1f6feb; box-shadow: 0 0 0 3px rgba(31,111,235,0.12); }
+
+/* Поля с фиксированным префиксом: +7 у телефона, 86 у ПФДО */
+.take-fixed-input {
+  display: flex; align-items: center; gap: 6px;
+  width: 100%; padding: 12px 16px; font-size: 14px;
+  border: 1px solid #cbd5e1; border-radius: 8px; background: #ffffff;
+}
+.take-fixed-input:focus-within {
+  border-color: #1f6feb; box-shadow: 0 0 0 3px rgba(31,111,235,0.12);
+}
+.take-fixed-prefix {
+  flex-shrink: 0; color: #475569; font-weight: 600;
+  user-select: none; -webkit-user-select: none;
+}
+.take-fixed-field {
+  flex: 1 1 auto; min-width: 0; padding: 0;
+  border: 0; outline: none; background: transparent;
+  font: inherit; color: inherit;
+}
+.take-fixed-field::placeholder { color: #94a3b8; }
+
+select.take-text-input { cursor: pointer; }
+.take-checkbox-question { display: flex; flex-direction: column; }
 
 .take-match { display: flex; flex-direction: column; gap: 10px; }
 .take-match-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: center; }
@@ -138,10 +166,6 @@
 .take-submit {
   display: flex; gap: 12px; align-items: center;
   margin: 24px 0 50px;
-}
-.take-name {
-  flex: 1; padding: 12px 16px; font-size: 14px;
-  border: 1px solid #cbd5e1; border-radius: 8px; outline: none;
 }
 .take-submit button {
   padding: 12px 28px; font-size: 15px; font-weight: 600; color: #fff;
@@ -181,6 +205,7 @@
 .result-list li { padding: 8px 12px; border-radius: 6px; margin-bottom: 6px; font-size: 14px; }
 .result-list li.ok { background: #ecfdf5; color: #065f46; }
 .result-list li.bad { background: #fef2f2; color: #991b1b; }
+.result-list li.unscored { background: #f1f5f9; color: #475569; }
 
 
 /* Сопоставление в стиле перестановки (стрелки ▲ ▼) */

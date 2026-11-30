@@ -38,12 +38,14 @@ python -m pytest tests/test_attempt_service.py::test_submit_one_correct
 | `test_env.py` | Чтение env без учёта регистра, кавычки, алиасы |
 | `test_ratelimit.py` | Лимит попыток входа, блокировка, сброс, изоляция ключей |
 | `test_schemas_user.py` | Валидация регистрации (логин/почта/пароль/ФИО/согласие) |
-| `test_schemas_attempt.py` | Валидация участника и ответов (сертификат, ФИО) |
+| `test_schemas_attempt.py` | Валидация необязательного участника (legacy) и ответов |
 | `test_permissions.py` | Проверки ролей (`is_admin`, `is_service`) |
 | `test_user_service.py` | Создание/аутентификация/удаление пользователя, `user_to_public` |
 | `test_deps.py` | `get_current_user` (cookie/Bearer), `require_admin` |
 | `test_test_service.py` | CRUD тестов, оптимистичная блокировка, публикация, права, to_public/to_detail |
-| `test_attempt_service.py` | Проверка ответов all типов, обязательные, подсчёт, детали, Excel |
+| `test_attempt_service.py` | Проверка ответов всех типов, обязательные, подсчёт, детали, Excel |
+| `test_field_types.py` | Поля анкеты date/email/select/municipality/checkbox/phone: без оценки, валидация, `options` в публичном API, справочник ХМАО |
+| `test_consent.py` | Вопрос-согласие: без оценки, аудит (текст/версия/IP/UA), обязательность |
 | `test_admin_service.py` | Поиск тестов, управление учётками, защита служебной учётки |
 | `test_media_service.py` | Детект формата, лимиты, path traversal, сохранение/удаление, права |
 | `test_image_bomb.py` | Бомба декомпрессии (лимит `MAX_PIXELS`), анонимная загрузка |
@@ -51,7 +53,7 @@ python -m pytest tests/test_attempt_service.py::test_submit_one_correct
 | `test_audit.py` | Запись аудит-событий в JSON |
 | `test_auth_router.py` | `/api/auth/*`: register, login, refresh, logout, me, delete |
 | `test_tests_router.py` | `/api/tests/*`: CRUD, publish, attempts, export, detail |
-| `test_public_router.py` | `/api/public/*`: тест по токену, прохождение |
+| `test_public_router.py` | `/api/public/*`: тест по токену, прохождение, капча, согласие |
 | `test_admin_router.py` | `/api/admin/*`: доступ, пользователи, тесты |
 | `test_media_router.py` | `/api/media/*`: загрузка, отдача, удаление, лимиты |
 

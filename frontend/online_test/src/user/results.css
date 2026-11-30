@@ -161,6 +161,7 @@
 }
 .detail-item.ok { border-left: 4px solid #00d455; }
 .detail-item.bad { border-left: 4px solid #dc2626; }
+.detail-item.unscored { border-left: 4px solid #94a3b8; }
 .detail-qtext {
   font-size: 14px;
   font-weight: 600;
@@ -183,6 +184,7 @@
 .detail-mark { margin-left: auto; font-size: 12px; font-weight: 700; }
 .detail-item.ok .detail-mark { color: #00b848; }
 .detail-item.bad .detail-mark { color: #dc2626; }
+.detail-item.unscored .detail-mark { color: #64748b; }
 .detail-answers { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
 .detail-line { display: flex; gap: 6px; }
 .detail-label { color: #64748b; flex-shrink: 0; }

@@ -47,6 +47,11 @@ async def submit(token: str, payload: AttemptSubmit, request: Request):
             },
         )
 
-    result = await submit_attempt(doc, payload, user_id=None)
+    result = await submit_attempt(
+        doc, payload, user_id=None,
+        # IP/user-agent нужны для аудита согласия на обработку ПДн.
+        ip=client_ip(request),
+        user_agent=request.headers.get('user-agent'),
+    )
     ratelimit.hit(*keys, window=SUBMIT_WINDOW, limit=SUBMIT_LIMIT)
     return result

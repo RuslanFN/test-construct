@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue';
+import { ref, watch, computed } from 'vue';
 import { OneCorrect, Question } from './schemas';
 
 const props = defineProps<{
@@ -18,6 +18,15 @@ watch(correctAnswer, (newValue) => {
         ans.isCorrect = (ans.id === newValue);
     });
 })
+
+// Вопрос с 0 баллов не оценивается: правильного ответа у него нет.
+const unscored = computed(() => (props.question.points ?? 1) === 0);
+watch(() => props.question.points, (p) => {
+    if ((p ?? 1) === 0) {
+        correctAnswer.value = undefined;
+        props.answers.forEach(ans => { ans.isCorrect = false; });
+    }
+});
 
 function addanswer() {
     // uuid НЕ задаём: это новый вариант, сервер присвоит ему id при сохранении
@@ -47,7 +56,7 @@ function removeAnswer(id: number) {
         <div class="one-correct-ans-container" v-for="answer in props.answers" :key="answer.id">
             <label for="answer"> Ответ</label>
             <input type="text" name="answer" v-model="answer.text" />
-            <input type="radio" :name="`answer-to-question-${answer.questionId}`" :value="answer.id"
+            <input v-if="!unscored" type="radio" :name="`answer-to-question-${answer.questionId}`" :value="answer.id"
                 v-model="correctAnswer" />
             <button class="remove-ans" type="button" title="Удалить вариант" @click="removeAnswer(answer.id)">×</button>
         </div>
