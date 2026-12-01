@@ -469,6 +469,21 @@ def _to_rgb(image: Image.Image) -> Image.Image:
     return image.convert('RGB')
 
 
+def _load_background_sync(stored_name: str, width: int, height: int) -> Image.Image:
+    """Чтение, декодирование и ресайз фона — выполняется в рабочем потоке.
+
+    Всё это блокирующие операции (диск + CPU): `ImageOps.fit` фото 3000×2000
+    занимает десятки миллисекунд и на event loop подвесил бы обслуживание
+    остальных запросов. Поэтому вызывающий код оборачивает это в
+    `asyncio.to_thread`. Для фона достаточно BILINEAR — он в разы быстрее
+    LANCZOS при визуально неотличимом результате под текстом.
+    """
+    data = save_path(stored_name).read_bytes()
+    with Image.open(io.BytesIO(data)) as source:
+        rgb = _to_rgb(source)
+    return ImageOps.fit(rgb, (width, height), method=Image.Resampling.BILINEAR)
+
+
 async def _load_background(template_doc: dict) -> Image.Image:
     width, height = _canvas_size(template_doc)
     media_id = template_doc.get('background_media_id')
@@ -476,11 +491,8 @@ async def _load_background(template_doc: dict) -> Image.Image:
         media = await get_media(media_id)
         if media is not None and media.get('stored_name'):
             try:
-                data = save_path(media['stored_name']).read_bytes()
-                with Image.open(io.BytesIO(data)) as source:
-                    rgb = _to_rgb(source)
-                return ImageOps.fit(
-                    rgb, (width, height), method=Image.Resampling.LANCZOS
+                return await asyncio.to_thread(
+                    _load_background_sync, media['stored_name'], width, height
                 )
             except (OSError, UnidentifiedImageError, KeyError) as err:
                 log.warning('Не удалось прочитать фон сертификата %s: %s', media_id, err)
