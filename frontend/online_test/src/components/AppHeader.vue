@@ -100,14 +100,14 @@ async function doLogout() {
   font-size: 14px;
   font-weight: 600;
   color: #fff;
-  background: #fa7c30;
+  background: #3661f4;
   border: none;
   border-radius: 8px;
   cursor: pointer;
   text-decoration: none;
   transition: background-color 0.15s ease;
 }
-.new-test-btn:hover { background: #e66a1f; }
+.new-test-btn:hover { background: #2b52d6; }
 .logout-btn {
   padding: 8px 16px;
   font-size: 14px;
@@ -146,12 +146,12 @@ async function doLogout() {
   padding: 8px 14px;
   font-size: 14px;
   font-weight: 600;
-  color: #c2570a;
-  background: rgba(250, 124, 48, 0.08);
-  border: 1px solid rgba(250, 124, 48, 0.3);
+  color: #3661f4;
+  background: rgba(54, 97, 244, 0.08);
+  border: 1px solid rgba(54, 97, 244, 0.3);
   border-radius: 8px;
   text-decoration: none;
   transition: background-color 0.15s ease;
 }
-.certificates-link:hover { background: rgba(250, 124, 48, 0.16); }
+.certificates-link:hover { background: rgba(54, 97, 244, 0.15); }
 </style>
