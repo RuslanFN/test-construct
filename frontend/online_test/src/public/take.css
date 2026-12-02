@@ -37,7 +37,7 @@
   flex-shrink: 0;
   cursor: pointer;
 }
-.take-consent-label a { color: #1f6feb; }
+.take-consent-label a { color: #3661f4; }
 .take-consent-label a:hover { text-decoration: underline; }
 
 .take-question {
@@ -49,7 +49,7 @@
   box-shadow: 0 4px 6px -1px rgba(0,0,0,0.03);
 }
 .take-qtext { font-size: 16px; font-weight: 600; color: #0f172a; margin-bottom: 16px; }
-.take-qnum { color: #1f6feb; }
+.take-qnum { color: #3661f4; }
 
 /* Изображения к вопросу — карусель (стили в components/carousel.css) */
 .take-qimages {
@@ -118,7 +118,7 @@
   border: 1px solid #cbd5e1; border-radius: 8px; outline: none;
   background: #ffffff;
 }
-.take-text-input:focus { border-color: #1f6feb; box-shadow: 0 0 0 3px rgba(31,111,235,0.12); }
+.take-text-input:focus { border-color: #3661f4; box-shadow: 0 0 0 3px rgba(54,97,244,0.12); }
 
 /* Поля с фиксированным префиксом: +7 у телефона, 86 у ПФДО */
 .take-fixed-input {
@@ -127,7 +127,7 @@
   border: 1px solid #cbd5e1; border-radius: 8px; background: #ffffff;
 }
 .take-fixed-input:focus-within {
-  border-color: #1f6feb; box-shadow: 0 0 0 3px rgba(31,111,235,0.12);
+  border-color: #3661f4; box-shadow: 0 0 0 3px rgba(54,97,244,0.12);
 }
 .take-fixed-prefix {
   flex-shrink: 0; color: #475569; font-weight: 600;
@@ -169,10 +169,10 @@ select.take-text-input { cursor: pointer; }
 }
 .take-submit button {
   padding: 12px 28px; font-size: 15px; font-weight: 600; color: #fff;
-  background: #fe7c2b; border: none; border-radius: 8px; cursor: pointer;
+  background: #3661f4; border: none; border-radius: 8px; cursor: pointer;
 }
-.take-submit button:hover { background: #e86a1c; }
-.take-submit button:disabled { background: #fcd0b3; cursor: not-allowed; }
+.take-submit button:hover { background: #2b52d6; }
+.take-submit button:disabled { background: #c7d2fe; cursor: not-allowed; }
 /* Второстепенная кнопка «Отмена» рядом с отправкой */
 .take-submit .take-cancel {
   color: #334155;
@@ -198,7 +198,7 @@ select.take-text-input { cursor: pointer; }
   display: flex; align-items: center; justify-content: center;
   font-size: 28px; font-weight: 700; border: 6px solid;
 }
-.score-pass { color: #047857; border-color: #00d455; background: rgba(0, 212, 85, 0.12); }
+.score-pass { color: #047857; border-color: #01d356; background: rgba(1, 211, 86, 0.12); }
 .score-fail { color: #b91c1c; border-color: #ef4444; background: #fef2f2; }
 .score-text { font-size: 15px; color: #475569; margin-bottom: 20px; }
 .result-list { list-style: none; padding: 0; margin: 0 auto; max-width: 400px; text-align: left; }
@@ -230,11 +230,11 @@ select.take-text-input { cursor: pointer; }
   font-size: 15px;
   font-weight: 600;
   color: #ffffff;
-  background: #fe7c2b;
+  background: #3661f4;
   border-radius: 8px;
   text-decoration: none;
 }
-.take-certificate-download:hover { background: #e86a1c; }
+.take-certificate-download:hover { background: #2b52d6; }
 .take-certificate-note {
   margin: 0;
   max-width: 560px;
@@ -251,7 +251,7 @@ select.take-text-input { cursor: pointer; }
   color: #64748b;
 }
 .take-match-pos {
-  color: #1f6feb;
+  color: #3661f4;
   font-weight: 600;
   margin-right: 4px;
 }
@@ -301,8 +301,8 @@ select.take-text-input { cursor: pointer; }
 
 /* Строка-цель при перетаскивании */
 .take-match-row--over .take-match-right {
-  border-color: #1f6feb;
-  box-shadow: 0 0 0 3px rgba(31, 111, 235, 0.18);
+  border-color: #3661f4;
+  box-shadow: 0 0 0 3px rgba(54, 97, 244, 0.18);
 }
 .take-match-buttons {
   display: flex;
@@ -325,7 +325,7 @@ select.take-text-input { cursor: pointer; }
   cursor: pointer;
   transition: background-color 0.12s ease;
 }
-.take-arrow:hover:not(:disabled) { background: rgba(31, 111, 235, 0.08); border-color: rgba(31, 111, 235, 0.4); }
+.take-arrow:hover:not(:disabled) { background: rgba(54, 97, 244, 0.08); border-color: rgba(54, 97, 244, 0.4); }
 .take-arrow:disabled { opacity: 0.35; cursor: not-allowed; }
 
 @media (max-width: 560px) {

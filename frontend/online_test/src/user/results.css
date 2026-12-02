@@ -42,13 +42,13 @@
   font-size: 14px;
   font-weight: 600;
   color: #ffffff;
-  background: #00d455;
+  background: #01d356;
   border: none;
   border-radius: 8px;
   cursor: pointer;
   white-space: nowrap;
 }
-.export-btn:hover { background: #00b848; }
+.export-btn:hover { background: #02b356; }
 .export-btn:disabled { background: #99ecbb; cursor: not-allowed; }
 
 .results-summary {
@@ -77,7 +77,7 @@
 .summary-value {
   font-size: 28px;
   font-weight: 700;
-  color: #1f6feb;
+  color: #3661f4;
 }
 
 .results-table {
@@ -129,7 +129,7 @@
   font-weight: 600;
   border-radius: 999px;
 }
-.pct-pass { color: #047857; background: rgba(0, 212, 85, 0.15); }
+.pct-pass { color: #047857; background: rgba(1, 211, 86, 0.15); }
 .pct-fail { color: #b91c1c; background: #fef2f2; }
 
 .empty-row { text-align: center; color: #94a3b8; padding: 24px 16px !important; }
@@ -159,7 +159,7 @@
   border: 1px solid #e2e8f0;
   background: #ffffff;
 }
-.detail-item.ok { border-left: 4px solid #00d455; }
+.detail-item.ok { border-left: 4px solid #01d356; }
 .detail-item.bad { border-left: 4px solid #dc2626; }
 .detail-item.unscored { border-left: 4px solid #94a3b8; }
 .detail-qtext {
@@ -172,7 +172,7 @@
   gap: 8px;
   flex-wrap: wrap;
 }
-.detail-qnum { color: #1f6feb; }
+.detail-qnum { color: #3661f4; }
 .detail-type {
   font-size: 11px;
   font-weight: 600;
@@ -182,7 +182,7 @@
   border-radius: 999px;
 }
 .detail-mark { margin-left: auto; font-size: 12px; font-weight: 700; }
-.detail-item.ok .detail-mark { color: #00b848; }
+.detail-item.ok .detail-mark { color: #02b356; }
 .detail-item.bad .detail-mark { color: #dc2626; }
 .detail-item.unscored .detail-mark { color: #64748b; }
 .detail-answers { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
@@ -199,11 +199,11 @@
   font-size: 13px;
   font-weight: 600;
   color: #ffffff;
-  background: #fe7c2b;
+  background: #3661f4;
   border: none;
   border-radius: 8px;
   cursor: pointer;
 }
-.cert-btn:hover { background: #e86a1c; }
-.cert-btn:disabled { background: #fcd0b3; cursor: not-allowed; }
+.cert-btn:hover { background: #2b52d6; }
+.cert-btn:disabled { background: #c7d2fe; cursor: not-allowed; }
 

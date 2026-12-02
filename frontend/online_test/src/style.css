@@ -1,31 +1,31 @@
 :root {
-  /* ===== Официальная брендовая палитра ===== */
-  --brand-orange: #fe7c2b;   /* основной акцент / primary CTA */
-  --brand-indigo: #552eff;   /* вторичный акцент */
-  --brand-green: #00d455;    /* успех */
-  --brand-blue: #1f6feb;     /* синий: ссылки, фокус, вторичные действия */
+  /* ===== Брендовая палитра (по новому лого) ===== */
+  --brand-orange: #fa7c30;   /* вторичный акцент: бренд в шапке, активная вкладка, «Новый тест» */
+  --brand-indigo: #454af8;   /* бейджи/метки */
+  --brand-green: #01d356;    /* успех */
+  --brand-blue: #3661f4;     /* основной акцент / primary CTA, ссылки, фокус */
   --brand-white: #ffffff;
 
-  /* Шкала для оранжевого (primary-кнопки) */
-  --brand-orange-hover: #e86a1c;
-  --brand-orange-soft: rgba(254, 124, 43, 0.12);
-  --brand-orange-border: rgba(254, 124, 43, 0.45);
+  /* Шкала для оранжевого (вторичный акцент) */
+  --brand-orange-hover: #e66a1f;
+  --brand-orange-soft: rgba(250, 124, 48, 0.12);
+  --brand-orange-border: rgba(250, 124, 48, 0.45);
 
-  /* Шкала для синего (ссылки, фокус, вторичные кнопки) */
-  --brand-blue-hover: #1a5fce;
-  --brand-blue-soft: rgba(31, 111, 235, 0.10);
-  --brand-blue-border: rgba(31, 111, 235, 0.35);
-  --brand-blue-ring: rgba(31, 111, 235, 0.18);
+  /* Шкала для синего (primary-кнопки, ссылки, фокус) */
+  --brand-blue-hover: #2b52d6;
+  --brand-blue-soft: rgba(54, 97, 244, 0.10);
+  --brand-blue-border: rgba(54, 97, 244, 0.35);
+  --brand-blue-ring: rgba(54, 97, 244, 0.18);
 
   /* Шкала для индиго (акцентные метки/бейджи) */
-  --brand-indigo-hover: #4423d6;
-  --brand-indigo-soft: rgba(85, 46, 255, 0.10);
-  --brand-indigo-border: rgba(85, 46, 255, 0.35);
+  --brand-indigo-hover: #3a3ecc;
+  --brand-indigo-soft: rgba(69, 74, 248, 0.10);
+  --brand-indigo-border: rgba(69, 74, 248, 0.35);
 
   /* Шкала для зелёного (успех/публикация/экспорт) */
-  --brand-green-strong: #00b848;
-  --brand-green-soft: rgba(0, 212, 85, 0.14);
-  --brand-green-border: rgba(0, 212, 85, 0.4);
+  --brand-green-strong: #02b356;
+  --brand-green-soft: rgba(1, 211, 86, 0.14);
+  --brand-green-border: rgba(1, 211, 86, 0.4);
 
   /* Нейтральные тона */
   --text: #475569;
@@ -40,7 +40,7 @@
   --accent: var(--brand-blue);
   --accent-bg: var(--brand-blue-soft);
   --accent-border: var(--brand-blue-border);
-  --social-bg: rgba(31, 111, 235, 0.06);
+  --social-bg: rgba(54, 97, 244, 0.06);
   --shadow:
     rgba(15, 23, 42, 0.08) 0 10px 15px -3px, rgba(15, 23, 42, 0.05) 0 4px 6px -2px;
 

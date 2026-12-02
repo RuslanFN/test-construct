@@ -134,8 +134,8 @@
   border-radius: 999px;
   white-space: nowrap;
 }
-.status--published { color: #047857; background-color: rgba(0, 212, 85, 0.15); }
-.status--draft     { color: #c2570a; background-color: rgba(254, 124, 43, 0.15); }
+.status--published { color: #047857; background-color: rgba(1, 211, 86, 0.15); }
+.status--draft     { color: #c2570a; background-color: rgba(250, 124, 48, 0.15); }
 
 /* --------------------------------------------------------------------------
    3. КНОПКИ ДЕЙСТВИЙ
@@ -156,9 +156,9 @@
   font-size: 13px;
   font-weight: 500;
   line-height: 1.2;
-  color: #1f6feb;
-  background-color: rgba(31, 111, 235, 0.08);
-  border: 1px solid rgba(31, 111, 235, 0.3);
+  color: #3661f4;
+  background-color: rgba(54, 97, 244, 0.08);
+  border: 1px solid rgba(54, 97, 244, 0.3);
   border-radius: 8px;
   cursor: pointer;
   white-space: nowrap;
@@ -166,9 +166,9 @@
 }
 
 .tests-table tbody td:last-child button:hover {
-  background-color: rgba(31, 111, 235, 0.15);
-  border-color: rgba(31, 111, 235, 0.5);
-  color: #1a5fce;
+  background-color: rgba(54, 97, 244, 0.15);
+  border-color: rgba(54, 97, 244, 0.5);
+  color: #2b52d6;
 }
 
 .tests-table tbody td:last-child button:active {
@@ -177,7 +177,7 @@
 
 .tests-table tbody td:last-child button:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 3px rgba(31, 111, 235, 0.25);
+  box-shadow: 0 0 0 3px rgba(54, 97, 244, 0.25);
 }
 
 /* Недоступное действие (например, «редактировать» для опубликованного теста) */

@@ -120,16 +120,16 @@ defineExpose({ refresh: load, reset: load });
   outline: none;
 }
 .captcha-input:focus {
-  border-color: #1f6feb;
-  box-shadow: 0 0 0 3px rgba(31, 111, 235, 0.15);
+  border-color: #3661f4;
+  box-shadow: 0 0 0 3px rgba(54, 97, 244, 0.15);
 }
 .captcha-start {
   padding: 10px 16px;
   font-size: 14px;
   font-weight: 600;
-  color: #1f6feb;
-  background: #eef4ff;
-  border: 1px solid #c7dbff;
+  color: #3661f4;
+  background: #eff2ff;
+  border: 1px solid #c9d3fd;
   border-radius: 8px;
   cursor: pointer;
 }
@@ -137,9 +137,9 @@ defineExpose({ refresh: load, reset: load });
   padding: 6px 10px;
   font-size: 16px;
   line-height: 1;
-  color: #1f6feb;
-  background: #eef4ff;
-  border: 1px solid #c7dbff;
+  color: #3661f4;
+  background: #eff2ff;
+  border: 1px solid #c9d3fd;
   border-radius: 8px;
   cursor: pointer;
 }

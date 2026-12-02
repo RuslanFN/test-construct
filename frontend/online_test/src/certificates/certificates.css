@@ -53,11 +53,11 @@
 }
 .cert-primary {
   color: #fff;
-  background: #fe7c2b;
+  background: #3661f4;
   border: none;
 }
-.cert-primary:hover { background: #e86a1c; }
-.cert-primary:disabled { background: #fcd0b3; cursor: not-allowed; }
+.cert-primary:hover { background: #2b52d6; }
+.cert-primary:disabled { background: #c7d2fe; cursor: not-allowed; }
 .cert-secondary {
   color: #334155;
   background: #fff;
@@ -152,13 +152,13 @@
   font-family: inherit;
   font-size: 13px;
   font-weight: 500;
-  color: #1f6feb;
-  background: rgba(31, 111, 235, 0.08);
-  border: 1px solid rgba(31, 111, 235, 0.3);
+  color: #3661f4;
+  background: rgba(54, 97, 244, 0.08);
+  border: 1px solid rgba(54, 97, 244, 0.3);
   border-radius: 8px;
   cursor: pointer;
 }
-.cert-card-actions button:hover { background: rgba(31, 111, 235, 0.15); }
+.cert-card-actions button:hover { background: rgba(54, 97, 244, 0.15); }
 .cert-card-actions button.danger {
   color: #dc2626;
   background: #fef2f2;
@@ -203,8 +203,8 @@
   outline: none;
 }
 .cert-name-field input:focus {
-  border-color: #1f6feb;
-  box-shadow: 0 0 0 3px rgba(31, 111, 235, 0.12);
+  border-color: #3661f4;
+  box-shadow: 0 0 0 3px rgba(54, 97, 244, 0.12);
 }
 .cert-preview-wrap {
   width: 100%;
@@ -236,11 +236,11 @@
   border: 1px dashed transparent;
   border-radius: 4px;
 }
-.cert-field:hover { border-color: rgba(31, 111, 235, 0.45); }
+.cert-field:hover { border-color: rgba(54, 97, 244, 0.45); }
 .cert-field--selected {
-  border-color: #1f6feb;
-  background: rgba(31, 111, 235, 0.06);
-  box-shadow: 0 0 0 2px rgba(31, 111, 235, 0.14);
+  border-color: #3661f4;
+  background: rgba(54, 97, 244, 0.06);
+  box-shadow: 0 0 0 2px rgba(54, 97, 244, 0.14);
 }
 .cert-field--placeholder { opacity: 0.55; }
 
@@ -261,13 +261,13 @@
   font-family: inherit;
   font-size: 13px;
   font-weight: 500;
-  color: #1f6feb;
-  background: rgba(31, 111, 235, 0.08);
-  border: 1px solid rgba(31, 111, 235, 0.3);
+  color: #3661f4;
+  background: rgba(54, 97, 244, 0.08);
+  border: 1px solid rgba(54, 97, 244, 0.3);
   border-radius: 8px;
   cursor: pointer;
 }
-.cert-toolbar button:hover { background: rgba(31, 111, 235, 0.15); }
+.cert-toolbar button:hover { background: rgba(54, 97, 244, 0.15); }
 
 .cert-props {
   position: sticky;
@@ -322,8 +322,8 @@
 }
 .cert-props input:focus,
 .cert-props select:focus {
-  border-color: #1f6feb;
-  box-shadow: 0 0 0 3px rgba(31, 111, 235, 0.12);
+  border-color: #3661f4;
+  box-shadow: 0 0 0 3px rgba(54, 97, 244, 0.12);
 }
 .cert-props-row {
   display: grid;
@@ -379,13 +379,13 @@
   padding: 8px 14px;
   font-size: 13px;
   font-weight: 600;
-  color: #1f6feb;
-  background: rgba(31, 111, 235, 0.08);
-  border: 1px solid rgba(31, 111, 235, 0.3);
+  color: #3661f4;
+  background: rgba(54, 97, 244, 0.08);
+  border: 1px solid rgba(54, 97, 244, 0.3);
   border-radius: 8px;
   cursor: pointer;
 }
-.cert-bg-label:hover { background: rgba(31, 111, 235, 0.15); }
+.cert-bg-label:hover { background: rgba(54, 97, 244, 0.15); }
 .cert-bg-label--busy { opacity: 0.6; cursor: progress; }
 
 .cert-editor-actions {
