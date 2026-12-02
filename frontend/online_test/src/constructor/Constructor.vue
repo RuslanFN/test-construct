@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, watch } from 'vue';
+import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import {
     type QuestionItem,
@@ -366,9 +366,22 @@ function goProfile() {
     router.push({ name: 'profile' });
 }
 
+// Шаблоны сертификатов настраиваются в отдельной вкладке. Когда пользователь
+// возвращается, перечитываем список — иначе новый шаблон не появится в выборе.
+function refreshTemplatesOnReturn() {
+    if (document.visibilityState === 'visible') {
+        loadCertificateTemplates();
+    }
+}
+
 onMounted(() => {
     loadCertificateTemplates();
     initFromRoute();
+    document.addEventListener('visibilitychange', refreshTemplatesOnReturn);
+});
+
+onBeforeUnmount(() => {
+    document.removeEventListener('visibilitychange', refreshTemplatesOnReturn);
 });
 
 // Переход /editor/A -> /editor/B в той же вкладке переиспользует компонент.
@@ -401,7 +414,13 @@ watch(
                             :value="template.id"
                         >{{ template.name }}</option>
                     </select>
-                    <RouterLink :to="{ name: 'certificates' }" class="certificate-manage-link">
+                    <RouterLink
+                        :to="{ name: 'certificates' }"
+                        class="certificate-manage-link"
+                        target="_blank"
+                        rel="noopener"
+                        title="Откроется в новой вкладке — тест останется на месте"
+                    >
                         Настроить шаблоны
                     </RouterLink>
                 </label>

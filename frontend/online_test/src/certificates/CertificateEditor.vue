@@ -567,6 +567,11 @@ watch(
       </aside>
     </div>
 
+    <!-- Дублируем результат сохранения у кнопки: при длинном макете верхнее
+         сообщение остаётся за пределами экрана. -->
+    <p v-if="error" class="cert-error" role="alert">{{ error }}</p>
+    <p v-else-if="message" class="cert-message" role="status">{{ message }}</p>
+
     <div class="cert-editor-actions">
       <button class="cert-primary" type="button" :disabled="saving || loading" @click="save">
         {{ saving ? 'Сохранение…' : 'Сохранить шаблон' }}

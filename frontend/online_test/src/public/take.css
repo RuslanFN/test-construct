@@ -186,6 +186,8 @@ select.take-text-input { cursor: pointer; }
   padding: 12px 16px; color: #b91c1c; background: #fef2f2;
   border: 1px solid #fecaca; border-radius: 8px;
 }
+/* Дубликат ошибки у кнопки «Отправить результат» */
+.take-error--anchor { margin: 20px 0 0; }
 
 /* Результат */
 .take-result {

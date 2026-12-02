@@ -864,6 +864,10 @@ watch(
         <CaptchaBox ref="captchaBox" @change="onCaptchaChange" />
       </div>
 
+      <!-- Дублируем ошибку у кнопки: после неудачной отправки пользователь
+           остаётся внизу, а верхнее сообщение может быть за пределами экрана. -->
+      <p v-if="error" class="take-error take-error--anchor" role="alert">{{ error }}</p>
+
       <div class="take-submit">
         <button v-if="!captchaOpen" :disabled="!canSubmit || cooldown > 0" @click="openCaptcha">
           <template v-if="cooldown > 0">Подождите {{ cooldown }} с</template>
