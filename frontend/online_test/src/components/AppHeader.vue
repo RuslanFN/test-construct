@@ -33,7 +33,9 @@ async function doLogout() {
           Сертификаты
         </RouterLink>
         <RouterLink v-if="isAdmin" :to="{ name: 'admin' }" class="admin-link">Админ-панель</RouterLink>
-        <span class="header-user" v-if="userLabel">{{ userLabel }}</span>
+        <RouterLink v-if="userLabel" :to="{ name: 'account' }" class="header-user">
+          {{ userLabel }}
+        </RouterLink>
         <button class="logout-btn" @click="doLogout">Выйти</button>
       </div>
     </div>
@@ -45,6 +47,8 @@ async function doLogout() {
   position: sticky;
   top: 0;
   z-index: 100;
+  /* Явно во всю ширину, чтобы шапка никогда не сжималась по содержимому. */
+  width: 100%;
   background: #ffffff;
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
 }
@@ -99,7 +103,15 @@ async function doLogout() {
   font-size: 14px;
   color: #475569;
   font-weight: 500;
+  /* Подпись пользователя — ссылка на страницу «Профиль». */
+  text-decoration: none;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: color 0.15s ease;
 }
+.header-user:hover { color: #3661f4; text-decoration: underline; }
 .tests-btn {
   padding: 8px 16px;
   font-size: 14px;

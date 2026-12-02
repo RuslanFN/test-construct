@@ -191,6 +191,8 @@ code {
   min-height: 100svh;
   display: flex;
   flex-direction: column;
+  /* Дети (шапка, страницы) растягиваются на всю ширину, а не по содержимому. */
+  align-items: stretch;
   box-sizing: border-box;
 }
 

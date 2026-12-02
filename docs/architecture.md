@@ -88,7 +88,7 @@ online_test/
     └── src/
         ├── main.js, App.vue, router.js, api.js, auth.js
         ├── components/     # AppHeader.vue, ImageCarousel.vue (+ carousel.css)
-        ├── user/           # Login.vue, UserProfile.vue, Results.vue
+        ├── user/           # Login.vue, UserProfile.vue, Account.vue, Results.vue
         ├── constructor/    # Constructor.vue + редакторы по типам + ImageUpload.vue
         ├── certificates/   # CertificateList.vue, CertificateEditor.vue, certificates.css
         ├── public/         # TakeTest.vue (прохождение по ссылке)
@@ -610,7 +610,8 @@ schemas (контракты API, едины для всех слоёв)
 | Путь | Компонент | Доступ |
 |---|---|---|
 | `/login` | `Login.vue` | гость |
-| `/profile` | `UserProfile.vue` | авторизация |
+| `/profile` | `UserProfile.vue` | авторизация («Мои тесты») |
+| `/account` | `Account.vue` | авторизация (данные пользователя) |
 | `/editor/:id` | `Constructor.vue` | авторизация |
 | `/results/:id` | `Results.vue` | авторизация |
 | `/certificates` | `CertificateList.vue` | авторизация |

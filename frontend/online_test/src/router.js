@@ -4,6 +4,7 @@ import { authState, restoreSession } from './auth';
 
 import Login from './user/Login.vue';
 import UserProfile from './user/UserProfile.vue';
+import Account from './user/Account.vue';
 import Results from './user/Results.vue';
 import Constructor from './constructor/Constructor.vue';
 import TakeTest from './public/TakeTest.vue';
@@ -15,6 +16,7 @@ const routes = [
   { path: '/', redirect: { name: 'profile' } },
   { path: '/login', name: 'login', component: Login, meta: { public: true, guestOnly: true } },
   { path: '/profile', name: 'profile', component: UserProfile, meta: { requiresAuth: true } },
+  { path: '/account', name: 'account', component: Account, meta: { requiresAuth: true } },
   { path: '/editor/:id', name: 'editor', component: Constructor, meta: { requiresAuth: true } },
   { path: '/results/:id', name: 'results', component: Results, meta: { requiresAuth: true } },
   { path: '/certificates', name: 'certificates', component: CertificateList, meta: { requiresAuth: true } },

@@ -3,7 +3,6 @@
 import { ref, computed, onMounted, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { api } from '../api';
-import { authState } from '../auth';
 import Pagination from '../components/Pagination.vue';
 
 const router = useRouter();
@@ -11,8 +10,6 @@ const router = useRouter();
 const tests = ref([]);
 const loading = ref(false);
 const error = ref('');
-
-const user = authState.user;
 
 // Пагинация таблицы тестов
 const page = ref(1);
@@ -85,24 +82,6 @@ defineExpose({ loadTests });
 
 <template>
   <div class="profile-page">
-    <div class="profile-info" v-if="user">
-        <div class="profile-item">
-            <span class="profile-label">имя пользователя</span>
-            <span class="profile-value">{{ user.username }}</span>
-        </div>
-        <div class="profile-item">
-            <span class="profile-label">Фамилия</span>
-            <span class="profile-value">{{ user.last_name }}</span>
-        </div>
-        <div class="profile-item">
-            <span class="profile-label">Имя</span>
-            <span class="profile-value">{{ user.first_name }}</span>
-        </div>
-        <div class="profile-item">
-            <span class="profile-label">Почта</span>
-            <span class="profile-value">{{ user.email }}</span>
-        </div>
-    </div>
     <div class="profile-actions-top">
         <h2>Мои тесты</h2>
         <button class="new-test-btn" @click="createTest">+ Новый тест</button>
