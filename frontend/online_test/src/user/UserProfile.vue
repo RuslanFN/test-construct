@@ -73,6 +73,11 @@ function openResults(id) {
   router.push({ name: 'results', params: { id } });
 }
 
+// Создание нового теста переехало из шапки на страницу «Мои тесты».
+function createTest() {
+  router.push({ name: 'editor', params: { id: 'new' } });
+}
+
 onMounted(loadTests);
 
 defineExpose({ loadTests });
@@ -100,6 +105,7 @@ defineExpose({ loadTests });
     </div>
     <div class="profile-actions-top">
         <h2>Мои тесты</h2>
+        <button class="new-test-btn" @click="createTest">+ Новый тест</button>
     </div>
         <p v-if="error" class="profile-error">{{ error }}</p>
     <div class="tests-table">

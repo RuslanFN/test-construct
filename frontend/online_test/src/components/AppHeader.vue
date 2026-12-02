@@ -1,10 +1,9 @@
 <script setup>
 import { computed } from 'vue';
-import { useRoute, useRouter } from 'vue-router';
+import { useRouter } from 'vue-router';
 import { authState, logout } from '../auth';
 import logoUrl from '../assets/icon-192.png';
 
-const route = useRoute();
 const router = useRouter();
 
 const userLabel = computed(() => {
@@ -29,13 +28,7 @@ async function doLogout() {
         <span>Онлайн-тесты</span>
       </div>
       <div class="header-right">
-        <RouterLink
-          v-if="route.name === 'profile'"
-          :to="{ name: 'editor', params: { id: 'new' } }"
-          class="new-test-btn"
-        >
-          + Новый тест
-        </RouterLink>
+        <RouterLink :to="{ name: 'profile' }" class="tests-btn">Тесты</RouterLink>
         <RouterLink :to="{ name: 'certificates' }" class="certificates-link">
           Сертификаты
         </RouterLink>
@@ -62,23 +55,32 @@ async function doLogout() {
   background: linear-gradient(90deg, #fa7c30 0%, #01d356 30%, #199ad9 60%, #454af8 100%);
 }
 .app-header-inner {
-  max-width: 900px;
+  /* Тот же контейнер, что и у страниц — края шапки и контента совпадают. */
+  max-width: var(--app-max-width, 1100px);
   margin: 0 auto;
   padding: 12px 15px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  /* Перенос вместо обрезки на узких экранах. */
+  flex-wrap: wrap;
+  gap: 8px 16px;
 }
 .brand {
   display: flex;
   align-items: center;
   gap: 8px;
+  min-width: 0;
   font-size: 18px;
   font-weight: 700;
-  color: #fa7c30;
+  color: #3661f4;
   cursor: pointer;
   user-select: none;
+}
+.brand span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .brand-logo {
   height: 28px;
@@ -88,14 +90,15 @@ async function doLogout() {
 .header-right {
   display: flex;
   align-items: center;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 8px 12px;
 }
 .header-user {
   font-size: 14px;
   color: #475569;
   font-weight: 500;
 }
-.new-test-btn {
+.tests-btn {
   padding: 8px 16px;
   font-size: 14px;
   font-weight: 600;
@@ -107,7 +110,7 @@ async function doLogout() {
   text-decoration: none;
   transition: background-color 0.15s ease;
 }
-.new-test-btn:hover { background: #2b52d6; }
+.tests-btn:hover { background: #2b52d6; }
 .logout-btn {
   padding: 8px 16px;
   font-size: 14px;
@@ -154,4 +157,9 @@ async function doLogout() {
   transition: background-color 0.15s ease;
 }
 .certificates-link:hover { background: rgba(54, 97, 244, 0.15); }
+@media (max-width: 640px) {
+  .app-header-inner { padding: 10px 12px; }
+  .header-right { gap: 8px; }
+  .brand { font-size: 16px; }
+}
 </style>
