@@ -58,6 +58,8 @@ async function doLogout() {
   /* Тот же контейнер, что и у страниц — края шапки и контента совпадают. */
   max-width: var(--app-max-width, 1100px);
   margin: 0 auto;
+  /* border-box как у контейнеров страниц: max-width и отступы считаются одинаково. */
+  box-sizing: border-box;
   padding: 12px 15px;
   display: flex;
   align-items: center;
@@ -158,7 +160,8 @@ async function doLogout() {
 }
 .certificates-link:hover { background: rgba(54, 97, 244, 0.15); }
 @media (max-width: 640px) {
-  .app-header-inner { padding: 10px 12px; }
+  /* Горизонтальный отступ = 15px, как у контейнеров страниц (не менять). */
+  .app-header-inner { padding: 10px 15px; }
   .header-right { gap: 8px; }
   .brand { font-size: 16px; }
 }
