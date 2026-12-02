@@ -45,8 +45,14 @@ function onCaptchaChange(v) {
 
 // Показать капчу перед отправкой
 function openCaptcha() {
-  if (!canSubmit.value) return; // защита: не открываем капчу, если форма не заполнена
   error.value = '';
+  // Кнопку не блокируем «втихую»: объясняем, какие поля не заполнены, и только
+  // на заполненной форме открываем капчу (не тратим задачу зря).
+  const problems = validationProblems();
+  if (problems.length) {
+    error.value = `Не отправлено — заполните: ${problems.join('; ')}.`;
+    return;
+  }
   captchaOpen.value = true;
   // Блок только что отрисован — просим задачу.
   setTimeout(() => captchaBox.value?.refresh?.(), 0);
@@ -418,47 +424,66 @@ const scoredResults = computed(() =>
   (result.value?.results || []).filter((r) => r.points > 0),
 );
 
-const canSubmit = computed(() => {
-  if (!test.value || test.value.questions.length === 0) return false;
-  // Если в тесте есть ПДн, без согласия отправка невозможна.
-  if (autoConsent.value && !consentGranted.value) return false;
+// Отвечен ли вопрос. Логика общая для проверки отправки и для подсказки
+// «какое поле не заполнено», чтобы не расходились.
+function isAnswered(q, a) {
+  if (!a) return false;
+  if (q.type === 'match') {
+    // все правые варианты расставляются по позициям — считаем отвеченным,
+    // если варианты вообще есть
+    return q.pairs_left.length > 0;
+  }
+  if (q.type === 'fio') {
+    // ФИО: обязательны фамилия и имя, отчество — по желанию.
+    const parts = Array.isArray(a.selected) ? a.selected : [];
+    return !!parts[0]?.trim() && !!parts[1]?.trim();
+  }
+  if (q.type === 'phone') {
+    // Маска не даёт ввести больше 10 цифр; для обязательного поля ждём все.
+    return phoneDigits(a.selected?.[0] || '').length === 10;
+  }
+  if (q.type === 'certificate') {
+    // В поле зафиксировано 86, участник вводит 8 цифр; в ответе — полные 10.
+    return /^86\d{8}$/.test(String(a.selected?.[0] || ''));
+  }
+  if (q.type === 'date') {
+    // В ответе хранится ISO только после полной существующей даты.
+    return /^\d{4}-\d{2}-\d{2}$/.test(String(a.selected?.[0] || ''));
+  }
+  return a.selected.some((v) => (typeof v === 'string' ? v.trim() !== '' : true));
+}
+
+// Подпись поля для сообщения об ошибке: свой текст вопроса или стандартный.
+function questionLabel(q) {
+  return (q.text || dataLabel(q) || '').trim() || 'поле';
+}
+
+// Список того, что мешает отправке — чтобы не оставлять кнопку «молча серой».
+function validationProblems() {
+  const problems = [];
+  if (!test.value) return ['тест ещё не загружен'];
+  if (autoConsent.value && !consentGranted.value) {
+    problems.push('согласие на обработку персональных данных');
+  }
   for (const q of test.value.questions) {
     // Legacy-согласие обязательно, если в тесте есть поля ПДн, даже когда
     // методист снял у вопроса флаг «обязательный».
     const mustAnswer = q.required || (q.type === 'consent' && test.value.pd_consent_required);
     if (!mustAnswer) continue;
-    const a = answers.value[q.id];
-    let ok = false;
-    if (a) {
-      if (q.type === 'match') {
-        // все правые варианты расставляются по позициям — считаем отвеченным,
-        // если варианты вообще есть
-        ok = q.pairs_left.length > 0;
-      } else if (q.type === 'fio') {
-        // ФИО: обязательны фамилия и имя, отчество — по желанию.
-        const parts = Array.isArray(a.selected) ? a.selected : [];
-        ok = !!parts[0]?.trim() && !!parts[1]?.trim();
-      } else if (q.type === 'phone') {
-        // Маска не даёт ввести больше 10 цифр; для обязательного поля ждём все.
-        ok = phoneDigits(a.selected?.[0] || '').length === 10;
-      } else if (q.type === 'certificate') {
-        // В поле зафиксировано 86, участник вводит 8 цифр; в ответе — полные 10.
-        ok = /^86\d{8}$/.test(String(a.selected?.[0] || ''));
-      } else if (q.type === 'date') {
-        // В ответе хранится ISO только после полной существующей даты.
-        ok = /^\d{4}-\d{2}-\d{2}$/.test(String(a.selected?.[0] || ''));
-      } else {
-        ok = a.selected.some((v) => (typeof v === 'string' ? v.trim() !== '' : true));
-      }
-    }
-    if (!ok) return false;
+    if (!isAnswered(q, answers.value[q.id])) problems.push(questionLabel(q));
   }
-  return true;
-});
+  return problems;
+}
 
 async function submit() {
-  submitting.value = true;
   error.value = '';
+  // Страховка: пока была открыта капча, обязательное поле могли очистить.
+  const problems = validationProblems();
+  if (problems.length) {
+    error.value = `Не отправлено — заполните: ${problems.join('; ')}.`;
+    return;
+  }
+  submitting.value = true;
   try {
     const payload = {
       answers: Object.entries(answers.value).map(([qid, a]) => ({
@@ -869,13 +894,13 @@ watch(
       <p v-if="error" class="take-error take-error--anchor" role="alert">{{ error }}</p>
 
       <div class="take-submit">
-        <button v-if="!captchaOpen" :disabled="!canSubmit || cooldown > 0" @click="openCaptcha">
+        <button v-if="!captchaOpen" :disabled="cooldown > 0" @click="openCaptcha">
           <template v-if="cooldown > 0">Подождите {{ cooldown }} с</template>
           <template v-else>Завершить тест</template>
         </button>
         <template v-else>
           <button
-            :disabled="!canSubmit || submitting || cooldown > 0 || !captcha.token || !captcha.answer"
+            :disabled="submitting || cooldown > 0 || !captcha.token || !captcha.answer"
             @click="submit">
             <template v-if="submitting">Проверка…</template>
             <template v-else-if="cooldown > 0">Подождите {{ cooldown }} с</template>
