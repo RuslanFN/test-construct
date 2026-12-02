@@ -28,11 +28,9 @@ async function doLogout() {
         <span>Онлайн-тесты</span>
       </div>
       <div class="header-right">
-        <RouterLink :to="{ name: 'profile' }" class="tests-btn">Тесты</RouterLink>
-        <RouterLink :to="{ name: 'certificates' }" class="certificates-link">
-          Сертификаты
-        </RouterLink>
-        <RouterLink v-if="isAdmin" :to="{ name: 'admin' }" class="admin-link">Админ-панель</RouterLink>
+        <RouterLink :to="{ name: 'profile' }" class="header-link">Тесты</RouterLink>
+        <RouterLink :to="{ name: 'certificates' }" class="header-link">Сертификаты</RouterLink>
+        <RouterLink v-if="isAdmin" :to="{ name: 'admin' }" class="header-link">Админ-панель</RouterLink>
         <RouterLink v-if="userLabel" :to="{ name: 'account' }" class="header-user">
           {{ userLabel }}
         </RouterLink>
@@ -112,19 +110,44 @@ async function doLogout() {
   transition: color 0.15s ease;
 }
 .header-user:hover { color: #3661f4; text-decoration: underline; }
-.tests-btn {
-  padding: 8px 16px;
+.header-link {
+  padding: 8px 14px;
   font-size: 14px;
   font-weight: 600;
+  color: #3661f4;
+  background: rgba(54, 97, 244, 0.08);
+  border: 1px solid rgba(54, 97, 244, 0.3);
+  border-radius: 8px;
+  text-decoration: none;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.header-link:hover {
+  /* Цвет задаём явно: глобальный a:hover в style.css иначе перекрасит текст
+     и он сольётся с фоном кнопки. */
+  color: #2b52d6;
+  background: rgba(54, 97, 244, 0.15);
+}
+/* Активная страница выделяется сплошной заливкой. */
+.header-link.router-link-active {
   color: #fff;
   background: #3661f4;
-  border: none;
-  border-radius: 8px;
-  cursor: pointer;
-  text-decoration: none;
-  transition: background-color 0.15s ease;
+  border-color: #3661f4;
 }
-.tests-btn:hover { background: #2b52d6; }
+.header-link.router-link-active:hover {
+  color: #fff;
+  background: #2b52d6;
+  border-color: #2b52d6;
+}
+/* Фокус: рамка + читаемый текст на своём фоне (белый на заливке, синий на прозрачном). */
+.header-link:focus-visible {
+  outline: 2px solid #2b52d6;
+  outline-offset: 2px;
+  color: #2b52d6;
+}
+.header-link.router-link-active:focus-visible {
+  outline-color: #1e3fae;
+  color: #fff;
+}
 .logout-btn {
   padding: 8px 16px;
   font-size: 14px;
@@ -147,30 +170,11 @@ async function doLogout() {
   cursor: pointer;
 }
 .delete-account-btn:hover { background: #f8fafc; color: #dc2626; border-color: #fecaca; }
-.admin-link {
-  padding: 8px 14px;
-  font-size: 14px;
-  font-weight: 600;
+/* Подпись пользователя на странице «Профиль» — та же синяя подсветка. */
+.header-user.router-link-active {
   color: #3661f4;
-  background: rgba(54, 97, 244, 0.08);
-  border: 1px solid rgba(54, 97, 244, 0.3);
-  border-radius: 8px;
-  text-decoration: none;
-  transition: background-color 0.15s ease;
-}
-.admin-link:hover { background: rgba(54, 97, 244, 0.15); }
-.certificates-link {
-  padding: 8px 14px;
-  font-size: 14px;
   font-weight: 600;
-  color: #3661f4;
-  background: rgba(54, 97, 244, 0.08);
-  border: 1px solid rgba(54, 97, 244, 0.3);
-  border-radius: 8px;
-  text-decoration: none;
-  transition: background-color 0.15s ease;
 }
-.certificates-link:hover { background: rgba(54, 97, 244, 0.15); }
 @media (max-width: 640px) {
   /* Горизонтальный отступ = 15px, как у контейнеров страниц (не менять). */
   .app-header-inner { padding: 10px 15px; }
