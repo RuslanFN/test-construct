@@ -185,11 +185,9 @@ code {
 }
 
 #app {
-  width: 1126px;
-  max-width: 100%;
-  margin: 0 auto;
-  text-align: center;
-  border-inline: 1px solid var(--border);
+  /* Полноширинный корень приложения: шапка и страницы занимают всю ширину,
+     а ограничение ширины (max-width) и боковые отступы задают сами компоненты. */
+  width: 100%;
   min-height: 100svh;
   display: flex;
   flex-direction: column;
