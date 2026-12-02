@@ -20,6 +20,21 @@
 .take-header h1 { margin: 0 0 8px; font-size: 22px; color: #1e293b; }
 .take-desc { margin: 0; color: #64748b; font-size: 14px; }
 
+/* Обложка теста: показывается между описанием и данными участника. */
+.take-cover {
+  display: block;
+  width: 100%;
+  max-height: 320px;
+  object-fit: cover;
+  border-radius: 14px;
+  margin-bottom: 24px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+}
+@media (max-width: 600px) {
+  .take-cover { max-height: 200px; }
+}
+
 /* Согласие на обработку ПДн — вопрос без оценки (чекбокс не отмечен по умолчанию) */
 .take-consent-label {
   display: flex;

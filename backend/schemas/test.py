@@ -16,6 +16,9 @@ class TestCreate(BaseModel):
     # Шаблон сертификата (None — без сертификата). Сервер проверит, что шаблон
     # существует и доступен автору теста.
     certificate_template_id: uuid.UUID | None = None
+    # Обложка теста (изображение из /api/media). Сервер проверит, что файл
+    # загружен этим пользователем. None — обложки нет.
+    cover_media_id: uuid.UUID | None = None
     # для защиты от затирания: версия, которую видел клиент при загрузке
     expected_updated_at: datetime | None = None
 
@@ -39,6 +42,8 @@ class TestDetail(BaseModel):
     questions: list[Question]
     # id шаблона сертификата (None — сертификат не выдается)
     certificate_template_id: str | None = None
+    # id обложки (None — обложки нет); нужен конструктору для превью
+    cover_media_id: str | None = None
     updated_at: datetime
 
 
@@ -47,6 +52,8 @@ class TestPublic(BaseModel):
     id: str
     title: str
     description: str | None = None
+    # Готовая ссылка на обложку (/api/media/{id}); None — обложки нет.
+    cover_media_url: str | None = None
     # true, если в тесте есть поля персональных данных: участник обязан дать
     # согласие на их обработку (одна галочка на всю форму).
     pd_consent_required: bool = False

@@ -2771,6 +2771,18 @@
             ],
             "title": "Certificate Template Id"
           },
+          "cover_media_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cover Media Id"
+          },
           "expected_updated_at": {
             "anyOf": [
               {
@@ -2837,6 +2849,17 @@
             ],
             "title": "Certificate Template Id"
           },
+          "cover_media_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cover Media Id"
+          },
           "updated_at": {
             "type": "string",
             "format": "date-time",
@@ -2875,6 +2898,17 @@
               }
             ],
             "title": "Description"
+          },
+          "cover_media_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cover Media Url"
           },
           "pd_consent_required": {
             "type": "boolean",

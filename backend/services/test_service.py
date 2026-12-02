@@ -46,6 +46,28 @@ async def _resolve_certificate_template_id(
     return doc['_id']
 
 
+async def _resolve_cover_media_id(
+    value: uuid.UUID | None,
+    user: dict,
+) -> uuid.UUID | None:
+    """Проверяет, что обложка загружена этим пользователем.
+
+    Обложку загружает методист из конструктора, поэтому файл должен быть
+    «своим». Чужой файл выглядит как несуществующий (404), как и чужой тест —
+    так мы не раскрываем наличие чужих загрузок.
+    """
+    if value is None:
+        return None
+    from services.media_service import get_media
+
+    doc = await get_media(value)
+    owner = doc.get('uploaded_by') if doc else None
+    # uploaded_by = None (файл без владельца) «своим» не считаем.
+    if doc is None or not (is_admin(user) or (owner is not None and owner == user['_id'])):
+        raise HTTPException(status.HTTP_404_NOT_FOUND, 'Изображение не найдено')
+    return doc['_id']
+
+
 def _normalize_questions(questions: list[Question]) -> list[Question]:
     """Нормализует вопросы перед сохранением.
 
@@ -98,6 +120,7 @@ async def create_test(payload: TestCreate, author_doc: dict) -> dict:
     template_id = await _resolve_certificate_template_id(
         payload.certificate_template_id, author_doc
     )
+    cover_id = await _resolve_cover_media_id(payload.cover_media_id, author_doc)
     test = Test(
         title=payload.title,
         description=payload.description,
@@ -105,6 +128,7 @@ async def create_test(payload: TestCreate, author_doc: dict) -> dict:
         status=payload.status,
         questions=_normalize_questions(payload.questions),
         certificate_template_id=template_id,
+        cover_media_id=cover_id,
     )
     doc: dict[str, Any] = test.model_dump()
     doc['_id'] = doc.pop('id')
@@ -156,6 +180,7 @@ async def update_test(test_id: uuid.UUID, payload: TestCreate, user: dict) -> di
         certificate_template_id=await _resolve_certificate_template_id(
             payload.certificate_template_id, user
         ),
+        cover_media_id=await _resolve_cover_media_id(payload.cover_media_id, user),
         created_at=existing['created_at'],
     ).model_dump()
     doc['_id'] = doc.pop('id')
@@ -172,10 +197,14 @@ async def update_test(test_id: uuid.UUID, payload: TestCreate, user: dict) -> di
 
 
 def _collect_image_ids(doc: dict) -> set:
+    """Все медиа-файлы теста: картинки вопросов и обложка."""
     result: set = set()
     for q in doc.get('questions', []):
         for i in q.get('image_ids', []) or []:
             result.add(i)
+    cover = doc.get('cover_media_id')
+    if cover is not None:
+        result.add(cover)
     return result
 
 
@@ -214,6 +243,7 @@ async def get_owned_test(test_id: uuid.UUID, user: dict) -> dict:
 
 def test_to_detail(doc: dict) -> TestDetail:
     template_id = doc.get('certificate_template_id')
+    cover_id = doc.get('cover_media_id')
     return TestDetail(
         id=str(doc['_id']),
         title=doc['title'],
@@ -222,6 +252,7 @@ def test_to_detail(doc: dict) -> TestDetail:
         public_token=doc['public_token'],
         questions=doc.get('questions', []),
         certificate_template_id=str(template_id) if template_id else None,
+        cover_media_id=str(cover_id) if cover_id else None,
         updated_at=doc.get('updated_at') or doc.get('created_at'),
     )
 
@@ -326,10 +357,12 @@ def test_to_public(doc: dict) -> TestPublic:
             image_urls=[f'/api/media/{i}' for i in q.get('image_ids', [])],
         ))
     raw_questions = doc.get('questions', [])
+    cover_id = doc.get('cover_media_id')
     return TestPublic(
         id=str(doc['_id']),
         title=doc['title'],
         description=doc.get('description'),
+        cover_media_url=f'/api/media/{cover_id}' if cover_id else None,
         # Если в тесте есть хоть одно поле ПДн, участник обязан дать согласие.
         pd_consent_required=any(is_data_field(q) for q in raw_questions),
         questions=questions,

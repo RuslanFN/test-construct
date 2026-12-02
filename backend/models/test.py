@@ -50,6 +50,9 @@ class Test(BaseModel):
     # Шаблон сертификата, который показывается участнику после прохождения.
     # None — сертификат не выдаётся. Удаление шаблона обнуляет это поле.
     certificate_template_id: uuid.UUID | None = None
+    # Обложка теста — одно изображение из коллекции media. Показывается сверху
+    # на странице прохождения. None — обложки нет.
+    cover_media_id: uuid.UUID | None = None
 
     questions: list[Question] = Field(default_factory=list)
 

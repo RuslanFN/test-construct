@@ -39,6 +39,20 @@ const message = ref('');
 const certificateTemplateId = ref<string | null>(null);
 const certificateTemplates = ref<any[]>([]);
 
+// Обложка теста: id файла в коллекции media (None — обложки нет).
+const coverMediaId = ref<string | null>(null);
+const coverUploading = ref(false);
+const coverError = ref('');
+
+// 5 МБ и PNG/JPEG/WEBP — те же лимиты, что и на сервере (media_service).
+const COVER_MAX_BYTES = 5 * 1024 * 1024;
+const COVER_ALLOWED = ['image/png', 'image/jpeg', 'image/webp'];
+
+// Превью одного изображения (не карусель): готовый URL /api/media/{id}.
+const coverUrl = computed(() =>
+    coverMediaId.value ? api.mediaUrl(coverMediaId.value) : null,
+);
+
 // Опубликованный тест редактировать нельзя. Статус берём с сервера (loadTest),
 // поэтому открытая «просроченная» страница тоже не даст сохранить правки.
 const isPublished = computed(() => status.value === 'published');
@@ -57,6 +71,8 @@ function initFromRoute() {
     description.value = '';
     status.value = 'draft';
     certificateTemplateId.value = null;
+    coverMediaId.value = null;
+    coverError.value = '';
     error.value = '';
     message.value = '';
     localSeq = 1;
@@ -294,6 +310,7 @@ async function loadTest() {
         status.value = t.status;
         updatedAt.value = t.updated_at ?? null;
         certificateTemplateId.value = t.certificate_template_id ?? null;
+        coverMediaId.value = t.cover_media_id ?? null;
         questions.value = (t.questions || []).map(fromBackendQuestion);
     } catch (e: any) {
         error.value = e.message;
@@ -308,6 +325,42 @@ async function loadCertificateTemplates() {
     } catch {
         certificateTemplates.value = [];
     }
+}
+
+// Загрузка обложки: одно изображение, без карусели. Проверки на клиенте —
+// удобство; содержимое всё равно перепроверит сервер (media_service).
+async function onCoverPick(event: Event) {
+    coverError.value = '';
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+    if (file.size > COVER_MAX_BYTES) {
+        coverError.value = `Файл больше ${COVER_MAX_BYTES / (1024 * 1024)} МБ`;
+        input.value = '';
+        return;
+    }
+    if (!COVER_ALLOWED.includes(file.type)) {
+        coverError.value = 'Разрешены только PNG, JPEG и WEBP';
+        input.value = '';
+        return;
+    }
+    coverUploading.value = true;
+    try {
+        const media = await api.uploadMedia(file);
+        coverMediaId.value = media.id;
+    } catch (e: any) {
+        coverError.value = e.message;
+    } finally {
+        coverUploading.value = false;
+        input.value = '';
+    }
+}
+
+// Отвязываем обложку. Файл удалится на сервере при сохранении теста
+// (очистка «осиротевших» медиа), как у картинок вопросов.
+function removeCover() {
+    coverMediaId.value = null;
+    coverError.value = '';
 }
 
 async function save(publish = false) {
@@ -327,6 +380,7 @@ async function save(publish = false) {
             status: publish ? 'published' : status.value,
             questions: questions.value.map(toBackendQuestion),
             certificate_template_id: certificateTemplateId.value || null,
+            cover_media_id: coverMediaId.value || null,
         };
         if (editingId.value && updatedAt.value) {
             payload.expected_updated_at = updatedAt.value;
@@ -404,6 +458,29 @@ watch(
             <div class="constructor-header">
                 <input class="test-title" type="text" v-model="title" placeholder="Название теста" />
                 <input class="test-desc" type="text" v-model="description" placeholder="Описание (необязательно)" />
+                <div class="cover-upload">
+                    <span class="cover-label">Обложка теста</span>
+                    <div v-if="coverMediaId" class="cover-preview">
+                        <img :src="coverUrl" alt="Обложка теста" />
+                        <button class="cover-remove" type="button" @click="removeCover">
+                            Удалить обложку
+                        </button>
+                    </div>
+                    <label class="cover-add" :class="{ 'cover-add--busy': coverUploading }">
+                        <input
+                            type="file"
+                            accept="image/png,image/jpeg,image/webp"
+                            :disabled="coverUploading"
+                            @change="onCoverPick"
+                        />
+                        {{ coverUploading ? 'Загрузка…' : (coverMediaId ? 'Заменить обложку' : '+ Добавить обложку') }}
+                    </label>
+                    <p v-if="coverError" class="cover-error">{{ coverError }}</p>
+                    <p class="cover-hint">
+                        PNG, JPEG или WEBP, до 5 МБ. Показывается на странице прохождения
+                        между описанием теста и данными участника.
+                    </p>
+                </div>
                 <label class="certificate-picker">
                     <span>Сертификат</span>
                     <select v-model="certificateTemplateId">

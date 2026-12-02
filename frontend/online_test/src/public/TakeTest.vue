@@ -596,6 +596,14 @@ watch(
         <p v-if="test.description" class="take-desc">{{ test.description }}</p>
       </div>
 
+      <!-- Обложка теста: между описанием и данными участника. -->
+      <img
+        v-if="test.cover_media_url"
+        class="take-cover"
+        :src="test.cover_media_url"
+        alt="Обложка теста"
+      />
+
       <!-- Данные участника: компактная карточка без нумерации. -->
       <section v-if="dataFields.length" class="take-data-card">
         <h2 class="take-data-title">Данные участника</h2>
