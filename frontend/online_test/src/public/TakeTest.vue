@@ -591,6 +591,9 @@ watch(
     </div>
 
     <template v-else-if="test">
+      <!-- Обои: статичный баннер в начале теста, перед названием. -->
+      <img class="take-wallpaper" src="/cover-vk-1590x530.png" alt="" />
+
       <div class="take-header">
         <h1>{{ test.title }}</h1>
         <p v-if="test.description" class="take-desc">{{ test.description }}</p>

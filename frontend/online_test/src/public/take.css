@@ -20,6 +20,17 @@
 .take-header h1 { margin: 0 0 8px; font-size: 22px; color: #1e293b; }
 .take-desc { margin: 0; color: #64748b; font-size: 14px; }
 
+/* Обои теста: статичный баннер в начале страницы, перед названием. */
+.take-wallpaper {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 14px;
+  margin-bottom: 24px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+}
+
 /* Обложка теста: показывается между описанием и данными участника. */
 .take-cover {
   display: block;
