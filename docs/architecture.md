@@ -44,7 +44,7 @@ municipality/checkbox/phone/consent),
 | **Backend** | Python 3.12, FastAPI, uvicorn, Pydantic v2 |
 | **БД** | MongoDB 7, драйвер `pymongo` (async, `AsyncMongoClient`) |
 | **Аутентификация** | JWT (PyJWT, HS256) в HttpOnly-cookie, bcrypt через `passlib` |
-| **Frontend** | Vue 3 (`<script setup>`), Vue Router (hash history), Vite |
+| **Frontend** | Vue 3 (`<script setup>`), Vue Router (HTML5 history), Vite |
 | **Раздача** | nginx: статика + прокси `/api` на uvicorn |
 | **Изображения** | файлы на диске (`/data/uploads`), метаданные в Mongo, Pillow для валидации |
 | **Сертификаты** | серверный рендер PNG (Pillow + DejaVu Sans в `backend/assets/fonts`) |
@@ -489,7 +489,7 @@ schemas (контракты API, едины для всех слоёв)
 | POST | `/api/tests` | создать тест |
 | GET / PUT / DELETE | `/api/tests/{id}` | получить (для конструктора) / изменить / удалить |
 | POST | `/api/tests/{id}/publish`, `/unpublish` | публикация / снятие |
-| GET | `/api/tests/{id}/attempts` | попытки + сводка (средний %) |
+| GET | `/api/tests/{id}/attempts` | попытки + сводка (средний %): пагинация `?page=1&page_size=20` (≤100); `attempts` — страница, счётчик и средний — по всем |
 | GET | `/api/tests/{id}/attempts/{aid}` | разбор одной попытки |
 | GET | `/api/tests/{id}/attempts/export` | выгрузка в `.xlsx` |
 | GET | `/api/tests/{id}/attempts/{aid}/certificate` | перевыпуск PNG сертификата по попытке (владелец/админ) |
@@ -608,7 +608,7 @@ schemas (контракты API, едины для всех слоёв)
 
 ## 11. Frontend
 
-**Роуты** (`router.js`, hash history):
+**Роуты** (`router.js`, HTML5 history):
 
 | Путь | Компонент | Доступ |
 |---|---|---|

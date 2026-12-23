@@ -523,6 +523,29 @@
               "format": "uuid",
               "title": "Test Id"
             }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Page Size"
+            }
           }
         ],
         "responses": {
@@ -2718,6 +2741,16 @@
             "type": "boolean",
             "title": "Certificate Enabled",
             "default": false
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page",
+            "default": 1
+          },
+          "page_size": {
+            "type": "integer",
+            "title": "Page Size",
+            "default": 20
           }
         },
         "type": "object",
@@ -2729,7 +2762,7 @@
           "average_percent"
         ],
         "title": "TestAttemptsOut",
-        "description": "Все попытки по тесту + сводка."
+        "description": "Страница попыток по тесту + сводка по всем попыткам."
       },
       "TestCreate": {
         "properties": {

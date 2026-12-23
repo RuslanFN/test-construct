@@ -23,7 +23,7 @@ const pagedTests = computed(() => {
 watch(pageCount, (c) => { if (page.value > c) page.value = c; });
 
 function publicLink(token) {
-  return `${window.location.origin}/#/take/${token}`;
+  return `${window.location.origin}/take/${token}`;
 }
 
 async function loadTests() {

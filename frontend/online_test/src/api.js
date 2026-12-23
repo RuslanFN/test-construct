@@ -153,7 +153,13 @@ export const api = {
   deleteTest: (id) => request(`/api/tests/${id}`, { method: 'DELETE' }),
 
   // attempts / results
-  testAttempts: (id) => request(`/api/tests/${id}/attempts`),
+  testAttempts: (id, params = {}) => {
+    const qs = new URLSearchParams();
+    if (params.page) qs.set('page', params.page);
+    if (params.page_size) qs.set('page_size', params.page_size);
+    const s = qs.toString();
+    return request(`/api/tests/${id}/attempts${s ? `?${s}` : ''}`);
+  },
   attemptDetail: (id, attemptId) => request(`/api/tests/${id}/attempts/${attemptId}`),
   exportAttempts: (id) => downloadFile(`/api/tests/${id}/attempts/export`),
   // Перевыпуск сертификата методистом (под авторизацией). У участника

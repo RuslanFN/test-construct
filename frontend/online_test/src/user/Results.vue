@@ -19,16 +19,19 @@ const exporting = ref(false);
 // Какую попытку сейчас перевыпускаем (id) — блокируем кнопку на время запроса.
 const certBusy = ref(null);
 
-// Пагинация таблицы попыток
+// Пагинация таблицы попыток (серверная): грузим только текущую страницу.
 const page = ref(1);
 const pageSize = 10;
 const attempts = computed(() => data.value?.attempts || []);
-const pageCount = computed(() => Math.max(1, Math.ceil(attempts.value.length / pageSize)));
-const pagedAttempts = computed(() => {
-  const start = (page.value - 1) * pageSize;
-  return attempts.value.slice(start, start + pageSize);
-});
+const attemptsCount = computed(() => data.value?.attempts_count || 0);
+const pageCount = computed(() => Math.max(1, Math.ceil(attemptsCount.value / pageSize)));
+// если после обновления/удаления текущая страница стала пустой — вернёмся назад
 watch(pageCount, (c) => { if (page.value > c) page.value = c; });
+// смена страницы — запрашиваем у сервера нужный срез
+watch(page, () => {
+  expanded.value = null;
+  load();
+});
 
 async function exportCsv() {
   exporting.value = true;
@@ -94,7 +97,10 @@ function typeLabel(t) {
 async function load() {
   error.value = '';
   try {
-    data.value = await api.testAttempts(route.params.id);
+    data.value = await api.testAttempts(route.params.id, {
+      page: page.value,
+      page_size: pageSize,
+    });
   } catch (e) {
     error.value = e.message;
   } finally {
@@ -132,8 +138,10 @@ watch(
     data.value = null;
     details.value = {};
     expanded.value = null;
-    page.value = 1;
-    load();
+    // Сброс на первую страницу: если уже были на ней — watch(page) не
+    // сработает, поэтому грузим явно.
+    if (page.value === 1) load();
+    else page.value = 1;
   },
 );
 </script>
@@ -185,7 +193,7 @@ watch(
             </tr>
           </thead>
           <tbody>
-            <template v-for="a in pagedAttempts" :key="a.id">
+            <template v-for="a in attempts" :key="a.id">
               <tr class="clickable-row" @click="toggle(a.id)">
                 <td class="caret">{{ expanded === a.id ? '▾' : '▸' }}</td>
                 <td class="cell-name" :title="nameOf(a)">{{ nameOf(a) }}</td>
@@ -239,12 +247,12 @@ watch(
                 </td>
               </tr>
             </template>
-            <tr v-if="attempts.length === 0">
+            <tr v-if="attemptsCount === 0">
               <td colspan="5" class="empty-row">Пока никто не проходил этот тест</td>
             </tr>
           </tbody>
         </table>
-        <Pagination v-model:page="page" :total="attempts.length" :page-size="pageSize" />
+        <Pagination v-model:page="page" :total="attemptsCount" :page-size="pageSize" />
       </div>
     </template>
   </div>

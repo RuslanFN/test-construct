@@ -3,7 +3,7 @@
 Реализует только тот подмножеств API, которое использует приложение:
 find/find_one (с сортировкой, проекцией, $in, $or, $regex), insert_one,
 update_one/update_many ($set), delete_one/delete_many, replace_one,
-find_one_and_update, aggregate ($group/$sum), create_index.
+find_one_and_update, aggregate ($match/$group/$sum/$avg), count_documents, skip/limit, create_index.
 
 Данные хранятся в памяти процесса, изолированно для каждого теста
 (создаётся новый экземпляр FakeDB в фикстуре).
@@ -123,6 +123,16 @@ class AsyncCursor:
         self._docs.sort(key=sort_key, reverse=reverse)
         return self
 
+    def skip(self, n: int):
+        self._docs = self._docs[n:]
+        self._i = 0
+        return self
+
+    def limit(self, n: int):
+        self._docs = self._docs[:n]
+        self._i = 0
+        return self
+
     async def to_list(self, length=None):
         return self._docs[:length] if length else list(self._docs)
 
@@ -142,6 +152,9 @@ class FakeCollection:
 
     def _filtered(self, query: dict) -> list[dict]:
         return [d for d in self._docs if _match(d, query or {})]
+
+    async def count_documents(self, query: dict | None = None) -> int:
+        return len(self._filtered(query or {}))
 
     async def find_one(self, query: dict, *args, **kwargs):
         for d in self._docs:
@@ -199,17 +212,41 @@ class FakeCollection:
         return 'idx'
 
     async def aggregate(self, pipeline: list[dict]):
-        # поддерживаем только $group с $sum:1 по _id='$field'
-        if not pipeline or '$group' not in pipeline[0]:
-            return AsyncCursor([])
-        group = pipeline[0]['$group']
-        id_field = group['_id'].lstrip('$')
-        counter: dict = {}
-        for d in self._docs:
-            key = d.get(id_field)
-            counter[key] = counter.get(key, 0) + 1
-        result = [{'_id': k, 'count': v} for k, v in counter.items()]
-        return AsyncCursor(result)
+        """Мини-конвейер: $match и $group ($sum/$avg) — что нужно приложению."""
+        docs = self._docs
+        for stage in pipeline:
+            if '$match' in stage:
+                docs = [d for d in docs if _match(d, stage['$match'])]
+            elif '$group' in stage:
+                group = stage['$group']
+                id_spec = group.get('_id')
+                id_field = id_spec.lstrip('$') if isinstance(id_spec, str) else None
+                buckets: dict = {}
+                for d in docs:
+                    key = None if id_field is None else d.get(id_field)
+                    buckets.setdefault(key, []).append(d)
+                result = []
+                for key, rows in buckets.items():
+                    row: dict = {'_id': key}
+                    for out_field, spec in group.items():
+                        if out_field == '_id' or not isinstance(spec, dict):
+                            continue
+                        if '$sum' in spec:
+                            arg = spec['$sum']
+                            if arg == 1:
+                                row[out_field] = len(rows)
+                            elif isinstance(arg, str) and arg.startswith('$'):
+                                fld = arg.lstrip('$')
+                                row[out_field] = sum((r.get(fld) or 0) for r in rows)
+                        elif '$avg' in spec:
+                            arg = spec['$avg']
+                            if isinstance(arg, str) and arg.startswith('$'):
+                                fld = arg.lstrip('$')
+                                vals = [r.get(fld) for r in rows if r.get(fld) is not None]
+                                row[out_field] = (sum(vals) / len(vals)) if vals else None
+                    result.append(row)
+                docs = result
+        return AsyncCursor(list(docs))
 
     async def distinct(self, field: str):
         out = set()

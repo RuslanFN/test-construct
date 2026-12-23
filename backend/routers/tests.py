@@ -1,6 +1,6 @@
 import uuid
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from fastapi.responses import Response, StreamingResponse
 
 from models.test import TestStatus
@@ -68,9 +68,14 @@ async def remove(test_id: uuid.UUID, current=Depends(get_current_user)):
 
 
 @router.get('/{test_id}/attempts', response_model=TestAttemptsOut)
-async def test_attempts(test_id: uuid.UUID, current=Depends(get_current_user)):
+async def test_attempts(
+    test_id: uuid.UUID,
+    page: int = Query(1, ge=1),
+    page_size: int = Query(20, ge=1, le=100),
+    current=Depends(get_current_user),
+):
     doc = await get_owned_test(test_id, current)
-    return await list_test_attempts(doc)
+    return await list_test_attempts(doc, page=page, page_size=page_size)
 
 
 @router.get('/{test_id}/attempts/export')

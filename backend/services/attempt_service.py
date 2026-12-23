@@ -500,12 +500,32 @@ async def submit_attempt(
     )
 
 
-async def list_test_attempts(test_doc: dict) -> TestAttemptsOut:
-    """Все попытки прохождения теста (для владельца) + сводка."""
-    cursor = get_db()['attempts'].find({'test_id': test_doc['_id']}).sort('created_at', -1)
+async def list_test_attempts(
+    test_doc: dict,
+    *,
+    page: int = 1,
+    page_size: int = 20,
+) -> TestAttemptsOut:
+    """Страница попыток прохождения теста (для владельца) + сводка по всем.
+
+    Пагинация на сервере: при тысячах попыток нельзя тянуть и сериализовать их
+    все на каждый заход. Список берём срезом (skip/limit), а счётчик попыток и
+    средний процент считаем отдельными запросами, не читая все документы.
+    """
+    db = get_db()
+    test_id = test_doc['_id']
+
+    page = max(1, page)
+    page_size = min(max(1, page_size), 100)
+    skip = (page - 1) * page_size
+
+    cursor = (
+        db['attempts'].find({'test_id': test_id})
+        .sort('created_at', -1)
+        .skip(skip)
+        .limit(page_size)
+    )
     attempts: list[AttemptSummary] = []
-    total_percent = 0.0
-    scored_count = 0
     async for doc in cursor:
         attempts.append(AttemptSummary(
             id=str(doc['_id']),
@@ -519,13 +539,25 @@ async def list_test_attempts(test_doc: dict) -> TestAttemptsOut:
             percent=doc['percent'],
             created_at=doc['created_at'],
         ))
-        # Попытки без зачётных вопросов (total == 0) не тянут средний процент вниз.
-        if doc.get('total', 0) > 0:
-            total_percent += doc['percent']
-            scored_count += 1
 
-    count = len(attempts)
-    average = round(total_percent / scored_count, 2) if scored_count else 0.0
+    count = await db['attempts'].count_documents({'test_id': test_id})
+
+    # Средний процент — только по зачётным попыткам (total > 0): анкеты без
+    # оценки не должны тянуть его вниз. Сумму процентов считаем агрегацией,
+    # без чтения документов. В pymongo.asynchronous aggregate() — корутина.
+    scored_query = {'test_id': test_id, 'total': {'$gt': 0}}
+    scored_count = await db['attempts'].count_documents(scored_query)
+    average = 0.0
+    if scored_count:
+        percent_sum = 0.0
+        agg = await db['attempts'].aggregate([
+            {'$match': scored_query},
+            {'$group': {'_id': None, 'percent_sum': {'$sum': '$percent'}}},
+        ])
+        async for row in agg:
+            percent_sum = float(row.get('percent_sum') or 0.0)
+        average = round(percent_sum / scored_count, 2)
+
     return TestAttemptsOut(
         test_id=str(test_doc['_id']),
         test_title=test_doc['title'],
@@ -533,6 +565,8 @@ async def list_test_attempts(test_doc: dict) -> TestAttemptsOut:
         attempts_count=count,
         average_percent=average,
         certificate_enabled=bool(test_doc.get('certificate_template_id')),
+        page=page,
+        page_size=page_size,
     )
 
 

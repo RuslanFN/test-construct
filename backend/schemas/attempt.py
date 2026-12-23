@@ -123,7 +123,7 @@ class AttemptSummary(BaseModel):
 
 
 class TestAttemptsOut(BaseModel):
-    """Все попытки по тесту + сводка."""
+    """Страница попыток по тесту + сводка по всем попыткам."""
     test_id: str
     test_title: str
     attempts: list[AttemptSummary]
@@ -131,6 +131,9 @@ class TestAttemptsOut(BaseModel):
     average_percent: float
     # У теста настроен сертификат: методист может перевыпустить PNG по попытке.
     certificate_enabled: bool = False
+    # Запрошенная страница и её размер (attempts — только эта страница).
+    page: int = 1
+    page_size: int = 20
 
 
 class QuestionDetail(BaseModel):
