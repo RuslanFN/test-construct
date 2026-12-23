@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue';
+import { ref, computed, onMounted, onBeforeUnmount, watch, nextTick } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import {
     type QuestionItem,
@@ -27,6 +27,9 @@ const questions = ref<QuestionItem[]>([]);
 const currentSelected = ref<QuestionType>(QuestionType.One);
 const title = ref('');
 const description = ref('');
+// Ссылка на textarea описания — чтобы оборачивать выделенный фрагмент
+// в маркеры форматирования (**жирный**, *курсив*).
+const descRef = ref<HTMLTextAreaElement | null>(null);
 const status = ref<'draft' | 'published'>('draft');
 const editingId = ref<string | null>(null);
 const updatedAt = ref<string | null>(null); // версия теста для защиты от затирания
@@ -443,6 +446,23 @@ watch(
     () => route.params.id,
     () => initFromRoute(),
 );
+
+// Оборачивает выделенный в описании текст маркерами: ** — жирный, * — курсив.
+// Если ничего не выделено, вставляет пару маркеров и ставит курсор между ними.
+function wrapDescription(marker: string): void {
+    const el = descRef.value;
+    if (!el) return;
+    const start = el.selectionStart;
+    const end = el.selectionEnd;
+    const selected = description.value.slice(start, end);
+    description.value =
+        description.value.slice(0, start) + marker + selected + marker + description.value.slice(end);
+    const pos = start + marker.length;
+    nextTick(() => {
+        el.focus();
+        el.setSelectionRange(pos, pos + selected.length);
+    });
+}
 </script>
 
 <style lang="css" src="./style.css" />
@@ -457,7 +477,33 @@ watch(
         <fieldset class="constructor-fields" :disabled="isPublished">
             <div class="constructor-header">
                 <input class="test-title" type="text" v-model="title" placeholder="Название теста" />
-                <input class="test-desc" type="text" v-model="description" placeholder="Описание (необязательно)" />
+                <div class="test-desc-wrap">
+                    <textarea
+                        ref="descRef"
+                        class="test-desc"
+                        rows="4"
+                        maxlength="2000"
+                        v-model="description"
+                        placeholder="Описание (необязательно)"
+                    ></textarea>
+                    <div class="test-desc-toolbar">
+                        <button
+                            type="button"
+                            class="test-desc-btn"
+                            title="Жирный: **текст**"
+                            @click="wrapDescription('**')"
+                        ><b>Ж</b></button>
+                        <button
+                            type="button"
+                            class="test-desc-btn"
+                            title="Курсив: *текст*"
+                            @click="wrapDescription('*')"
+                        ><i>К</i></button>
+                        <span class="test-desc-hint">
+                            Выдели текст и нажми кнопку: **жирный**, *курсив*
+                        </span>
+                    </div>
+                </div>
                 <div class="cover-upload">
                     <span class="cover-label">Обложка теста</span>
                     <div v-if="coverMediaId" class="cover-preview">

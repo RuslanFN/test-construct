@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from models.question import Question
 from models.test import TestStatus
@@ -21,6 +21,18 @@ class TestCreate(BaseModel):
     cover_media_id: uuid.UUID | None = None
     # для защиты от затирания: версия, которую видел клиент при загрузке
     expected_updated_at: datetime | None = None
+
+    @field_validator('description')
+    @classmethod
+    def validate_description(cls, v: str | None) -> str | None:
+        # Многострочное описание с простой разметкой (**жирный**, *курсив*).
+        # Храним текст как есть (форматирование разбирает клиент), но длину
+        # ограничиваем — чтобы описание не раздувало документ и страницу.
+        if v is None:
+            return None
+        if len(v) > 2000:
+            raise ValueError('Описание слишком длинное (максимум 2000 символов)')
+        return v
 
 
 class TestSummary(BaseModel):

@@ -18,7 +18,14 @@
   box-shadow: 0 4px 6px -1px rgba(0,0,0,0.03);
 }
 .take-header h1 { margin: 0 0 8px; font-size: 22px; color: #1e293b; }
-.take-desc { margin: 0; color: #64748b; font-size: 14px; }
+.take-desc {
+  margin: 0;
+  color: #64748b;
+  font-size: 14px;
+  /* Сохраняем переносы строк и отступы из описания. */
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 
 /* Обои теста: статичный баннер в начале страницы, перед названием. */
 .take-wallpaper {

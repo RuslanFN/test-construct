@@ -34,7 +34,8 @@ function startCooldown(seconds) {
 }
 
 // Капча «я не робот» — обязательна на каждую отправку, появляется в конце
-// (по кнопке «Завершить»), поэтому TTL задачи не тикает, пока решают тест.
+// (по кнопке «Завершить тест» / «Отправить»), поэтому TTL задачи не тикает,
+// пока решают тест.
 const captcha = ref({ token: null, answer: '', honeypot: null });
 const captchaBox = ref(null);
 const captchaOpen = ref(false);
@@ -424,6 +425,29 @@ const scoredResults = computed(() =>
   (result.value?.results || []).filter((r) => r.points > 0),
 );
 
+// Опрос/заявка — в тесте нет ни одного зачётного вопроса. От этого зависит
+// подпись кнопки отправки: «Завершить тест» или «Отправить».
+const isSurvey = computed(() =>
+  !(test.value?.questions || []).some((q) => (q.points ?? 1) > 0),
+);
+
+// Описание — обычный текст с простой разметкой **жирный** / *курсив*.
+// Сначала экранируем HTML (защита от XSS), затем превращаем маркеры в теги.
+// Переносы строк и отступы сохраняет CSS (white-space: pre-wrap).
+const renderedDescription = computed(() => {
+  const raw = test.value?.description || '';
+  if (!raw) return '';
+  const escaped = raw
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+  return escaped
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*([^*]+)\*/g, '<em>$1</em>');
+});
+
 // Отвечен ли вопрос. Логика общая для проверки отправки и для подсказки
 // «какое поле не заполнено», чтобы не расходились.
 function isAnswered(q, a) {
@@ -596,7 +620,7 @@ watch(
 
       <div class="take-header">
         <h1>{{ test.title }}</h1>
-        <p v-if="test.description" class="take-desc">{{ test.description }}</p>
+        <p v-if="test.description" class="take-desc" v-html="renderedDescription"></p>
       </div>
 
       <!-- Обложка теста: между описанием и данными участника. -->
@@ -907,7 +931,7 @@ watch(
       <div class="take-submit">
         <button v-if="!captchaOpen" :disabled="cooldown > 0" @click="openCaptcha">
           <template v-if="cooldown > 0">Подождите {{ cooldown }} с</template>
-          <template v-else>Завершить тест</template>
+          <template v-else>{{ isSurvey ? 'Отправить' : 'Завершить тест' }}</template>
         </button>
         <template v-else>
           <button
@@ -915,7 +939,7 @@ watch(
             @click="submit">
             <template v-if="submitting">Проверка…</template>
             <template v-else-if="cooldown > 0">Подождите {{ cooldown }} с</template>
-            <template v-else>Отправить результат</template>
+            <template v-else>{{ isSurvey ? 'Отправить' : 'Отправить результат' }}</template>
           </button>
           <button type="button" class="take-cancel" :disabled="submitting" @click="closeCaptcha">
             Отмена
